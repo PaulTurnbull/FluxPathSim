@@ -1,0 +1,45 @@
+DXF outlines exported by FluxPathSim 0.0.1 on 2026-11-18 09:30
+
+Design       Ref-I: 48 V oil-pump IPMSM (made-up)
+DXF file     ref_i_oilpump.dxf  (ASCII DXF, AutoCAD R12 entities LINE / ARC / CIRCLE; units mm, scale 1:1)
+View         full machine
+Rotor angle  0 deg mechanical (pole 0's d-axis from +y towards +x)
+Frame        x right, y up, origin on the shaft axis; stator tooth 0 and rotor pole 0 on +y at rotor angle 0
+
+Layers
+  STATOR_LAMINATION   outer circle; bore with the slots as one closed outline
+                      2 closed outline(s); 63 lines, 9 arcs, 1 circle
+  ROTOR_LAMINATION    outer circle, magnet pockets as inner outlines, shaft bore
+                      8 closed outline(s); 36 lines, 12 arcs, 2 circles
+  MAGNETS             magnet cross-sections (inside the pockets)
+                      6 closed outline(s); 24 lines
+  WINDING             coil-side (winding) areas of the slots
+                      9 closed outline(s); 36 lines
+  AXES                d-axis of pole 0 and the phase-A axis (lines from the centre)
+                      0 closed outline(s); 2 lines
+                      d-axis 0 deg, phase-A axis 40 deg
+
+Key dimensions
+  Stator outer diameter Dso      80 mm
+  Stator bore diameter Dsi       44 mm
+  Rotor outer diameter Dr        43.2 mm
+  Shaft (rotor bore) diameter    12 mm
+  Air gap g                      0.4 mm
+  Stack length                   40 mm
+  Slots Q                        9
+  Poles                          6
+  Tooth width wt                 9 mm
+  Slot opening bso               2 mm
+  Tooth-tip height hto           1 mm
+  Stator yoke hy                 6 mm
+  Magnet (each piece)            2.5 x 14 mm
+  Magnet pieces                  1 per pole, 6 in all
+  Bridge thickness tb            0.7 mm
+
+Important
+  This is the magnetic design as modelled, not a manufacturing drawing. Corners are sharp where tooling
+  needs radii; there is no keyway, interlock, rivet or bolt hole, weld groove, weight-reducing hole,
+  tolerance or kerf allowance. Magnets are drawn at their nominal size, without clearance to the pocket.
+  Add these in the CAD program before cutting laminations.
+
+Outlines are fitted to true arcs and lines within 1 um of the program's geometry.

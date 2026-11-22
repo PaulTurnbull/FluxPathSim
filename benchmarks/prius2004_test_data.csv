@@ -1,0 +1,26 @@
+# 2004 Toyota Prius traction motor - published measured data (ORNL)
+# quantity,condition,value,unit,source,note
+back_emf_LL_rms,1000 rpm no load 25 degC oil,85.7,V,ORNL/TM-2006/423 Table 3.4,150 V peak; 66.5 Hz
+back_emf_LL_rms,5998 rpm no load 25 degC oil,539.8,V,ORNL/TM-2006/423 Table 3.4,850 V peak; 401.3 Hz
+back_emf_constant,no load,1.338,Hz per V LL rms,ORNL/TM-2006/423 Sec. 4.3.1,equivalently ~1.33 V rms/Hz (Table 6.2)
+locked_rotor_torque,50 A,74.0,N.m,ORNL/TM-2006/423 Table 3.2,current taken as rms (D63; x sqrt2 for the model's peak current)
+locked_rotor_torque,250 A,339.0,N.m,ORNL/TM-2006/423 Table 3.2,current taken as rms (D63; x sqrt2 for the model's peak current)
+locked_rotor_torque,75 A,140,N.m,ORNL/TM-2006/423 Table 6.3,summary table (Toyota); current taken as rms (D63)
+locked_rotor_torque,150 A,260,N.m,ORNL/TM-2006/423 Table 6.3,summary table (Toyota); current taken as rms (D63)
+locked_rotor_torque,250 A,400,N.m,ORNL/TM-2006/423 Table 6.3,summary table (Toyota); current taken as rms (D63)
+max_torque,0 to 1200-1540 rpm,400,N.m,ORNL/TM-2006/423 Table 2.1,
+peak_power,1200 to 5000 rpm (20 s),50,kW,ORNL/TM-2006/423 Sec. 3.3.2,
+base_speed,,1200,rpm,ORNL/TM-2006/423 Sec. 1,
+max_speed,,6000,rpm,ORNL/TM-2006/423 Sec. 3.3.2,
+dc_bus_voltage,,500,V,ORNL/TM-2006/423 Sec. 2.1,variable 200-500 V
+peak_motor_efficiency,1750-3000 rpm 50-150 N.m,93-94,%,ORNL/TM-2006/423 Fig. 3.18,
+inductance_static,,5 and 1.92,mH,ORNL/TM-2006/423 Sec. 4.3.1,assignment to d/q ambiguous: see note B
+efficiency_map_table,,see Appendix B,,ORNL/TM-2006/423 Table B-1,several hundred rows (speed torque powers V I temperature); to be transcribed if needed at CP8
+mechanical_loss_rotor,1000 rpm,30,W,ORNL/TM-2004/185 Fig. 15,read from plot; bearings and windage
+mechanical_loss_rotor,3000 rpm,160,W,ORNL/TM-2004/185 Fig. 15,read from plot
+mechanical_loss_rotor,6000 rpm,470,W,ORNL/TM-2004/185 Fig. 15,read from plot; sets D60 default
+peak_torque_vs_load_angle,150 A,275,N.m,ORNL/TM-2004/185 Fig. 11,peak near 32 deg mech; current taken as rms (D63)
+locked_rotor_peak_torque,75 A,141,N.m,ORNL/TM-2004/185 Fig. 10,DC test (Ia / -Ia/2 / -Ia/2): reads as peak; D63 assumes rms - see D65
+locked_rotor_peak_torque,150 A,277,N.m,ORNL/TM-2004/185 Fig. 10,as above
+locked_rotor_peak_torque,200 A,347,N.m,ORNL/TM-2004/185 Fig. 10,as above
+locked_rotor_peak_torque,250 A,408,N.m,ORNL/TM-2004/185 Fig. 10,as above

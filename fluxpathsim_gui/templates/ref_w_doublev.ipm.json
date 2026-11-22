@@ -1,0 +1,81 @@
+{
+  "format_version": 1,
+  "name": "Ref-W: 48-slot / 8-pole hairpin double-V traction motor (made-up)",
+  "description": "Bar-wound (hairpin) double-V IPMSM, the class many manufacturers build: Ref-H's 48-slot stator and winding (6 hairpin layers, a = 4, Nph 24, 400 V) with a double-V rotor (outer V 2 x 13 x 4.5 mm at 110 deg, inner V 2 x 24 x 5.5 mm at 115 deg, 3.8 mm channel), so only the rotor differs from Ref-H. About 157 kW. Invented for the v1.1 double-V benchmark (WP34-35, CP-E); not a real product.",
+  "source": "Made-up design (WP34, WP35)",
+  "stator": {
+    "Dso_mm": 220.0,
+    "Dsi_mm": 150.0,
+    "L_mm": 120.0,
+    "Q": 48,
+    "g_mm": 0.7,
+    "wt_mm": null,
+    "hy_mm": 17.0,
+    "bso_mm": 1.8,
+    "hto_mm": 0.8,
+    "slot_type": "bar",
+    "bs_mm": 4.3,
+    "liner_mm": 0.25
+  },
+  "rotor": {
+    "topology": "VV",
+    "lm_mm": 4.5,
+    "wm_mm": 13.0,
+    "magnet_fill": 1.0,
+    "alpha_deg": 110.0,
+    "dm_mm": 2.0,
+    "tb_mm": 1.1,
+    "tc_mm": 1.2,
+    "lm2_mm": 5.5,
+    "wm2_mm": 24.0,
+    "alpha2_deg": 115.0,
+    "dm2_mm": 4.0,
+    "tc2_mm": 1.5,
+    "tb2_mm": null,
+    "magnet_fill2": null,
+    "Dsh_mm": 50.0
+  },
+  "winding": {
+    "poles": 8,
+    "Nph": 24,
+    "layers": 1,
+    "coil_pitch_slots": null,
+    "a": 4,
+    "kfill": 0.4,
+    "hairpin_layers": 6,
+    "bar_width_mm": null,
+    "bar_height_mm": null,
+    "bar_enamel_mm": 0.12,
+    "hairpin_leg_ext_mm": null,
+    "hairpin_weld_mm": 10.0
+  },
+  "materials": {
+    "steel": "M19-29G",
+    "kst": 0.95,
+    "magnet": "N42SH",
+    "Tm_C": 80.0,
+    "conductor": "copper",
+    "Tw_C": 120.0,
+    "iron_harmonic_factor": 1.5
+  },
+  "operating": {
+    "Vdc_V": 400.0,
+    "Imax_A": 500.0,
+    "mmax": 0.95,
+    "speed_max_rpm": 14000.0,
+    "speed_points": 50,
+    "speeds_rpm": null,
+    "control": "envelope",
+    "fixed_I_A": null,
+    "fixed_gamma_deg": null
+  },
+  "overrides": {
+    "end_turn_length_mm": null,
+    "Rs_ohm": null,
+    "end_leakage_coeff": null,
+    "carter": null,
+    "mech_loss_W_per_krpm2": null,
+    "wire_awg": null,
+    "wire_strands": null
+  }
+}

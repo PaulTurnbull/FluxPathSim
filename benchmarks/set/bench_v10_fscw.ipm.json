@@ -1,0 +1,62 @@
+{
+  "format_version": 1,
+  "name": "Bench-V10: 12-slot / 10-pole V IPMSM with tooth coils, 48 V (made-up)",
+  "description": "Concentrated double-layer winding (tooth coils), single V per pole with a centre post, 48 V, about 1.7 kW peak, 120 mm OD x 45 mm. Light-EV / servo class. Invented for the WP25 benchmark set; not a real product.",
+  "source": "Made-up design (WP25)",
+  "stator": {
+    "Dso_mm": 120.0,
+    "Dsi_mm": 76.0,
+    "L_mm": 45.0,
+    "Q": 12,
+    "g_mm": 0.5,
+    "wt_mm": 9.5,
+    "hy_mm": 6.5,
+    "bso_mm": 2.0,
+    "hto_mm": 1.2
+  },
+  "rotor": {
+    "topology": "V",
+    "lm_mm": 3.0,
+    "wm_mm": 9.0,
+    "magnet_fill": 1.0,
+    "alpha_deg": 130.0,
+    "dm_mm": 1.5,
+    "tb_mm": 0.8,
+    "tc_mm": 1.5,
+    "Dsh_mm": 36.0
+  },
+  "winding": {
+    "poles": 10,
+    "Nph": 40,
+    "layers": 2,
+    "coil_pitch_slots": 1,
+    "a": 2,
+    "kfill": 0.45
+  },
+  "materials": {
+    "steel": "M19-29G",
+    "kst": 0.95,
+    "magnet": "N42SH",
+    "Tm_C": 80.0,
+    "conductor": "copper",
+    "Tw_C": 120.0,
+    "iron_harmonic_factor": 1.5
+  },
+  "operating": {
+    "Vdc_V": 48.0,
+    "Imax_A": 80.0,
+    "mmax": 0.95,
+    "speed_max_rpm": 6000.0,
+    "speed_points": 50,
+    "speeds_rpm": null,
+    "control": "envelope",
+    "fixed_I_A": null,
+    "fixed_gamma_deg": null
+  },
+  "overrides": {
+    "end_turn_length_mm": null,
+    "Rs_ohm": null,
+    "carter": null,
+    "mech_loss_W_per_krpm2": null
+  }
+}

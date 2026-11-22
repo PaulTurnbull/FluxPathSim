@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "name": "Bench-I4: 36-slot / 4-pole industrial bar IPMSM (made-up)",
+  "description": "Distributed double-layer winding (q = 3, 8/9 pitch), one bar magnet per pole, 400 V AC (560 V DC) class, about 8 kW, 3000 rpm base. Small-industrial IPMSM class (spec §7.2). Invented for the WP25 benchmark set; not a real product.",
+  "source": "Made-up design (WP25)",
+  "stator": {
+    "Dso_mm": 150.0,
+    "Dsi_mm": 90.0,
+    "L_mm": 100.0,
+    "Q": 36,
+    "g_mm": 0.5,
+    "wt_mm": 4.2,
+    "hy_mm": 13.0,
+    "bso_mm": 2.5,
+    "hto_mm": 0.8
+  },
+  "rotor": {
+    "topology": "I",
+    "lm_mm": 3.5,
+    "wm_mm": 40.0,
+    "magnet_fill": 1.0,
+    "dm_mm": 3.0,
+    "tb_mm": 1.0,
+    "Dsh_mm": 32.0
+  },
+  "winding": {
+    "poles": 4,
+    "Nph": 108,
+    "layers": 2,
+    "coil_pitch_slots": 8,
+    "a": 1,
+    "kfill": 0.42
+  },
+  "materials": {
+    "steel": "M19-29G",
+    "kst": 0.95,
+    "magnet": "N42SH",
+    "Tm_C": 80.0,
+    "conductor": "copper",
+    "Tw_C": 120.0,
+    "iron_harmonic_factor": 1.5
+  },
+  "operating": {
+    "Vdc_V": 560.0,
+    "Imax_A": 20.0,
+    "mmax": 0.95,
+    "speed_max_rpm": 4500.0,
+    "speed_points": 50,
+    "speeds_rpm": null,
+    "control": "envelope",
+    "fixed_I_A": null,
+    "fixed_gamma_deg": null
+  },
+  "overrides": {
+    "end_turn_length_mm": null,
+    "Rs_ohm": null,
+    "carter": null,
+    "mech_loss_W_per_krpm2": null
+  }
+}

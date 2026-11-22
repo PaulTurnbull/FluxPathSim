@@ -1,0 +1,8 @@
+# Normalise line endings in the repository; Windows batch files keep CRLF when checked out.
+* text=auto
+*.bat text eol=crlf
+*.png binary
+*.pdf binary
+*.ico binary
+*.fem -text
+*.dxf -text

@@ -1,0 +1,14 @@
+FluxPathSim (formerly IPM-MEC) - https://fluxpathsim.com
+Copyright 2026 Paul Turnbull
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+FluxPathSim was conceived, specified, directed, reviewed and validated by Paul Turnbull. Most of
+its source code and documentation was written by Anthropic's Claude AI model working under his
+direction; every design decision is recorded in DECISIONS.md.
+
+The nonlinear magnetic equivalent circuit is solved with a mesh (loop-flux) formulation on the
+advice of Roy Schultz (see README.md, Acknowledgements).
+
+Third-party software used by FluxPathSim, and the data sources of its materials library and
+reference designs, are listed in THIRD_PARTY_NOTICES.md.

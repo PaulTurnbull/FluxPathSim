@@ -1,0 +1,26 @@
+# Runs the fast test tier on every push and pull request (Linux, no Qt: the window tests use a stand-in).
+name: tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Self-test (no window)
+        run: python -m fluxpathsim_gui --self-test --no-gui
+      - name: Tests (not slow)
+        run: python -m pytest -q -m "not slow"

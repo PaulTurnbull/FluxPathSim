@@ -1,0 +1,39 @@
+# Optional: keeps the repository's traffic statistics beyond GitHub's 14 days.
+# Needs a repository secret TRAFFIC_TOKEN: a fine-grained personal access token for this repository with
+# "Administration: read" permission (Settings > Secrets and variables > Actions > New repository secret).
+# Without the secret the job does nothing. Data goes to the branch "traffic-data" (tools/traffic_archive.py).
+name: traffic-archive
+on:
+  schedule:
+    - cron: "17 6 * * 1"        # Mondays 06:17 UTC; the API keeps 14 days, so weekly loses nothing
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Fetch and store traffic
+        env:
+          TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$TRAFFIC_TOKEN" ]; then echo "No TRAFFIC_TOKEN secret: nothing to do."; exit 0; fi
+          cp tools/traffic_archive.py /tmp/traffic_archive.py
+          git config user.name "traffic-archive"
+          git config user.email "actions@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin traffic-data >/dev/null; then
+            git checkout traffic-data
+          else
+            git checkout --orphan traffic-data && git rm -rf --quiet . && git clean -fdq
+          fi
+          python /tmp/traffic_archive.py traffic
+          git add traffic
+          git diff --cached --quiet || git commit -m "Traffic $(date -u +%Y-%m-%d)"
+          git push origin traffic-data

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "FluxPathSim: a nonlinear magnetic equivalent circuit design aid for permanent magnet synchronous motors"
+version: 1.1.0
+date-released: 2026-11-21
+license: Apache-2.0
+url: "https://fluxpathsim.com"
+authors:
+  - family-names: Turnbull
+    given-names: Paul
+abstract: >-
+  Desktop design aid that predicts the time-averaged torque, power and efficiency of interior and
+  surface permanent magnet synchronous motors over the torque-speed range from about 30 inputs,
+  using a nonlinear magnetic equivalent circuit solved for d- and q-axis flux-linkage maps.
+  Developed by Paul Turnbull with code largely written by Anthropic's Claude under his direction.
+keywords:
+  - electric machines
+  - permanent magnet synchronous motor
+  - IPMSM
+  - magnetic equivalent circuit
+  - motor design

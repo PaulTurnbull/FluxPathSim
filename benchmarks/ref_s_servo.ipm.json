@@ -1,0 +1,71 @@
+{
+  "format_version": 1,
+  "name": "Ref-S: small SPM servo motor (made-up)",
+  "description": "12-slot / 10-pole tooth-coil winding, radially magnetized surface magnets (pole arc 0.8) under a 0.3 mm glass-fibre bandage. About 10 N.m peak at 17 A peak, base speed about 3800 rpm, 320 V bus (230 V AC mains). Invented for the v1.1 surface-magnet benchmark (WP36, CP-F); not a real product.",
+  "source": "Made-up design (WP36)",
+  "stator": {
+    "Dso_mm": 100.0,
+    "Dsi_mm": 56.0,
+    "L_mm": 60.0,
+    "Q": 12,
+    "g_mm": 0.5,
+    "wt_mm": null,
+    "hy_mm": null,
+    "bso_mm": 2.0,
+    "hto_mm": 1.0,
+    "slot_type": "round_wire",
+    "bs_mm": null,
+    "liner_mm": 0.25
+  },
+  "rotor": {
+    "topology": "SPM",
+    "lm_mm": 3.5,
+    "pole_arc": 0.8,
+    "magnetization": "radial",
+    "sleeve_mm": 0.3,
+    "Dsh_mm": 16.0
+  },
+  "winding": {
+    "poles": 10,
+    "Nph": 120,
+    "layers": 2,
+    "coil_pitch_slots": 1,
+    "a": 1,
+    "kfill": 0.4,
+    "hairpin_layers": 2,
+    "bar_width_mm": null,
+    "bar_height_mm": null,
+    "bar_enamel_mm": 0.12,
+    "hairpin_leg_ext_mm": null,
+    "hairpin_weld_mm": 10.0
+  },
+  "materials": {
+    "steel": "M270-35A",
+    "kst": 0.96,
+    "magnet": "N42SH",
+    "Tm_C": 100.0,
+    "conductor": "copper",
+    "Tw_C": 120.0,
+    "iron_harmonic_factor": 1.5
+  },
+  "operating": {
+    "Vdc_V": 320.0,
+    "Imax_A": 17.0,
+    "mmax": 0.95,
+    "speed_max_rpm": 4000.0,
+    "speed_points": 50,
+    "speeds_rpm": null,
+    "control": "envelope",
+    "fixed_I_A": null,
+    "fixed_gamma_deg": null
+  },
+  "overrides": {
+    "end_turn_length_mm": null,
+    "Rs_ohm": null,
+    "end_leakage_coeff": null,
+    "carter": null,
+    "mech_loss_W_per_krpm2": null,
+    "wire_awg": null,
+    "wire_strands": null
+  }
+}

@@ -1,0 +1,40 @@
+DXF outlines exported by FluxPathSim 0.0.1 on 2026-11-18 09:30
+
+Design       Ref-V: 2004 Toyota Prius traction motor
+DXF file     ref_v_prius2004.dxf  (ASCII DXF, AutoCAD R12 entities LINE / ARC / CIRCLE; units mm, scale 1:1)
+View         full machine
+Rotor angle  0 deg mechanical (pole 0's d-axis from +y towards +x)
+Frame        x right, y up, origin on the shaft axis; stator tooth 0 and rotor pole 0 on +y at rotor angle 0
+
+Layers
+  STATOR_LAMINATION   outer circle; bore with the slots as one closed outline
+                      2 closed outline(s); 336 lines, 48 arcs, 1 circle
+  ROTOR_LAMINATION    outer circle, magnet pockets as inner outlines, shaft bore
+                      10 closed outline(s); 72 lines, 16 arcs, 2 circles
+  MAGNETS             magnet cross-sections (inside the pockets)
+                      16 closed outline(s); 64 lines
+
+Key dimensions
+  Stator outer diameter Dso      269.24 mm
+  Stator bore diameter Dsi       161.93 mm
+  Rotor outer diameter Dr        160.43 mm
+  Shaft (rotor bore) diameter    110.64 mm
+  Air gap g                      0.75 mm
+  Stack length                   83.56 mm
+  Slots Q                        48
+  Poles                          8
+  Tooth width wt                 7.62 mm
+  Slot opening bso               1.93 mm
+  Tooth-tip height hto           1.02 mm
+  Stator yoke hy                 20.1 mm
+  Magnet (each piece)            6.5 x 18.9 mm
+  Magnet pieces                  2 per pole, 16 in all
+  Bridge thickness tb            1.5 mm
+
+Important
+  This is the magnetic design as modelled, not a manufacturing drawing. Corners are sharp where tooling
+  needs radii; there is no keyway, interlock, rivet or bolt hole, weld groove, weight-reducing hole,
+  tolerance or kerf allowance. Magnets are drawn at their nominal size, without clearance to the pocket.
+  Add these in the CAD program before cutting laminations.
+
+Outlines are fitted to true arcs and lines within 1 um of the program's geometry.

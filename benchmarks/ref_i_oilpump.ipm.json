@@ -1,0 +1,58 @@
+{
+  "format_version": 1,
+  "name": "Ref-I: 48 V oil-pump IPMSM (made-up)",
+  "description": "9-slot / 6-pole concentrated winding, single bar magnet per pole. ~1 kW class, 48 V, oil-immersed. Invented for testing; not a real product.",
+  "source": "Made-up design (D3); reviewed by Paul at CP1",
+  "stator": {
+    "Dso_mm": 80.0,
+    "Dsi_mm": 44.0,
+    "L_mm": 40.0,
+    "Q": 9,
+    "g_mm": 0.4,
+    "wt_mm": 9.0,
+    "hy_mm": 6.0,
+    "bso_mm": 2.0,
+    "hto_mm": 1.0
+  },
+  "rotor": {
+    "topology": "I",
+    "lm_mm": 2.5,
+    "wm_mm": 14.0,
+    "magnet_fill": 1.0,
+    "dm_mm": 2.0,
+    "tb_mm": 0.7,
+    "Dsh_mm": 12.0
+  },
+  "winding": {
+    "poles": 6,
+    "Nph": 45,
+    "layers": 2,
+    "coil_pitch_slots": 1,
+    "a": 1,
+    "kfill": 0.4
+  },
+  "materials": {
+    "steel": "M270-35A",
+    "kst": 0.95,
+    "magnet": "N42SH",
+    "Tm_C": 120.0,
+    "conductor": "copper",
+    "Tw_C": 130.0
+  },
+  "operating": {
+    "Vdc_V": 48.0,
+    "Imax_A": 45.0,
+    "mmax": 0.95,
+    "speed_max_rpm": 6000.0,
+    "speed_points": 50,
+    "speeds_rpm": null,
+    "control": "envelope",
+    "fixed_I_A": null,
+    "fixed_gamma_deg": null
+  },
+  "overrides": {
+    "end_turn_length_mm": null,
+    "Rs_ohm": null,
+    "carter": null
+  }
+}

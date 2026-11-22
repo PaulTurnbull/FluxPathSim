@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fluxpathsim"
+version = "1.1.0"
+description = "Permanent-magnet motor design aid: nonlinear magnetic equivalent circuit (MEC) for torque, power and efficiency prediction"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Paul Turnbull" }]
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pydantic>=2.5",
+    "matplotlib>=3.8",
+]
+
+[project.urls]
+Homepage = "https://fluxpathsim.com"
+
+[project.gui-scripts]
+fluxpathsim = "fluxpathsim_gui.launcher:main"
+
+[project.optional-dependencies]
+gui = ["PySide6>=6.6"]
+dev = ["pytest>=8"]
+build = ["pyinstaller>=6.10"]
+
+[tool.setuptools.packages.find]
+include = ["fluxpathsim*", "fluxpathsim_gui*"]
+
+[tool.setuptools.package-data]
+"fluxpathsim.materials" = ["*.json"]
+"fluxpathsim_gui" = ["templates/*.json", "resources/*.png"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+markers = [
+    "slow: long-running studies and real-run set-ups (left out of T1 with -m 'not slow'; WP28)",
+    "femm: FEMM model generator and accuracy harness tests (benchmarks/femm; dry runs, no FEMM needed)",
+    "gui: view-model and window tests (fluxpathsim_gui)",
+    "golden: the v1 golden guard (tests/test_golden_v1.py)",
+]

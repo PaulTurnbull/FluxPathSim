@@ -1,0 +1,48 @@
+DXF outlines exported by FluxPathSim 0.0.1 on 2026-11-18 09:30
+
+Design       Ref-V: 2004 Toyota Prius traction motor
+DXF file     ref_v_prius2004_segment.dxf  (ASCII DXF, AutoCAD R12 entities LINE / ARC / CIRCLE; units mm, scale 1:1)
+View         one segment for a polar array in CAD:
+               stator: one slot pitch, tooth centreline to tooth centreline (0 to 7.5 deg); array 48 times
+               rotor: one pole pitch, q-axis to q-axis (-22.5 to 22.5 deg); array 8 times (magnetization alternates; the outline does not)
+               (angles from +y towards +x, i.e. clockwise)
+Rotor angle  0 deg mechanical (pole 0's d-axis from +y towards +x)
+Frame        x right, y up, origin on the shaft axis; stator tooth 0 and rotor pole 0 on +y at rotor angle 0
+
+Layers
+  STATOR_LAMINATION   outer circle; bore with the slots as one closed outline
+                      1 closed outline(s); 9 lines, 3 arcs
+  ROTOR_LAMINATION    outer circle, magnet pockets as inner outlines, shaft bore
+                      2 closed outline(s); 11 lines, 4 arcs
+  MAGNETS             magnet cross-sections (inside the pockets)
+                      2 closed outline(s); 8 lines
+  WINDING             coil-side (winding) areas of the slots
+                      1 closed outline(s); 4 lines
+  AXES                d-axis of pole 0 and the phase-A axis (lines from the centre)
+                      0 closed outline(s); 2 lines
+                      d-axis 0 deg, phase-A axis 22.5 deg
+
+Key dimensions
+  Stator outer diameter Dso      269.24 mm
+  Stator bore diameter Dsi       161.93 mm
+  Rotor outer diameter Dr        160.43 mm
+  Shaft (rotor bore) diameter    110.64 mm
+  Air gap g                      0.75 mm
+  Stack length                   83.56 mm
+  Slots Q                        48
+  Poles                          8
+  Tooth width wt                 7.62 mm
+  Slot opening bso               1.93 mm
+  Tooth-tip height hto           1.02 mm
+  Stator yoke hy                 20.1 mm
+  Magnet (each piece)            6.5 x 18.9 mm
+  Magnet pieces                  2 per pole, 16 in all
+  Bridge thickness tb            1.5 mm
+
+Important
+  This is the magnetic design as modelled, not a manufacturing drawing. Corners are sharp where tooling
+  needs radii; there is no keyway, interlock, rivet or bolt hole, weld groove, weight-reducing hole,
+  tolerance or kerf allowance. Magnets are drawn at their nominal size, without clearance to the pocket.
+  Add these in the CAD program before cutting laminations.
+
+Outlines are fitted to true arcs and lines within 1 um of the program's geometry.

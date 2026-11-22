@@ -1,0 +1,8 @@
+# Paths left out of the public release by tools/export_release.py (D130, D132). Glob patterns on repository paths;
+# "*" also matches "/". Everything else tracked by git is exported.
+STATUS.md
+FEMM_QUICK_HAIRPIN.bat
+benchmarks/private/*
+docs/private/*
+tests/test_private_designs.py
+packaging/release/decisions_public.toml

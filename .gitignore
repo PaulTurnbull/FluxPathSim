@@ -1,0 +1,18 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+*.ipm.cache
+history/
+examples/out/
+setup_log.txt
+femm_runs/
+build_log.txt
+results/
+Claude outputs/
+*.ipm.cache
+.idea/
+.vscode/
