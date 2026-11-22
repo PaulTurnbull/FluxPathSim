@@ -68,7 +68,7 @@ This guide assumes no background in electromagnetics or motor design. The acrony
 | CSV | **Comma-separated values,** a plain-text table that any spreadsheet opens. |
 | PDF, PNG, SVG | File formats: **Portable Document Format** (reports), **Portable Network Graphics** (images), **Scalable Vector Graphics** (images that stay sharp at any size). |
 | API | **Application programming interface:** the set of Python functions (`fluxpathsim.api`) that scripts use to drive the program. |
-| %APPDATA% | The Windows folder for each user's program settings (usually `C:\Users\<you>\AppData\Roaming`). |
+| %APPDATA% | The Windows folder for each user's program settings (usually `AppData\Roaming` inside your user folder). |
 | $INSUNITS | The setting inside a DXF file that states its drawing units. |
 | SI | **International System of Units** (metre, kilogram, second, ampere, tesla, ...). |
 
