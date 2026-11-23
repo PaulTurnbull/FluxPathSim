@@ -13,8 +13,13 @@ decision number that approves the change, which is written into the file with th
 
     python -m tools.golden_v1 --write --decision D94 --reason "why v1 behaviour changed"
 
-Without ``--write`` the script prints the differences against the recorded file and exits 1 if any exceed the
-tolerance.
+Changing only the tolerance classes (a platform difference, not a change of behaviour) is also a decision, and keeps
+the recorded values as they are:
+
+    python -m tools.golden_v1 --settings-only --decision D134 --reason "why the classes changed"
+
+Without ``--write`` / ``--settings-only`` the script prints the differences against the recorded file and exits 1 if
+any exceed the tolerance.
 """
 from __future__ import annotations
 
@@ -37,10 +42,12 @@ ATOL = 1e-12         # absolute floor (values that are exactly 0)
 # Quantities located by a maximum search (MTPA angle, its currents and what is evaluated there): the torque is flat at
 # its maximum, so the location is only defined to about sqrt(machine epsilon) = 1.5e-8 and moves by that much between
 # platforms (Paul's Windows PC vs Claude's Linux, D95). They get RTOL_LOCATED; the values at the optimum (torque) and
-# everything at fixed currents keep RTOL.
+# everything at fixed currents keep RTOL. The envelope current and efficiency joined the class under D134: in MTPV the
+# envelope point is located by the same kind of search (maximum torque over the current angle), and GitHub CI on
+# Python 3.11 moved Ref-I's 3600 rpm current by 2.5e-8 and its efficiency by 1.0e-8 (torque unchanged to 1e-9).
 RTOL_LOCATED = 1e-6
 LOCATED = ("*.mtpa_*.gamma_deg", "*.mtpa_*.id_A", "*.mtpa_*.iq_A", "*.mtpa_*.Ld_H", "*.mtpa_*.Lq_H",
-           "*.base_speed_rpm", "*.envelope[[]*].V_V")
+           "*.base_speed_rpm", "*.envelope[[]*].V_V", "*.envelope[[]*].I_A", "*.envelope[[]*].efficiency")
 # Fixed (id, iq) points as fractions of Imax: flux linkages, torque and apparent inductances need no search, so the
 # inductances stay guarded at RTOL.
 FIXED = ((-0.2, 0.3), (-0.5, 0.5), (-0.7, 0.9))
@@ -128,9 +135,15 @@ def load_recorded(path: Path | None = None) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--write", action="store_true", help="record new golden values (needs --decision)")
+    ap.add_argument("--settings-only", action="store_true",
+                    help="rewrite the tolerance settings, keep the recorded values (needs --decision)")
     ap.add_argument("--decision", help="decision number approving the change, e.g. D94")
     ap.add_argument("--reason", default="", help="one line: why v1 behaviour changed")
     a = ap.parse_args(argv)
+    if a.write and a.settings_only:
+        ap.error("--write and --settings-only exclude each other")
+    if a.settings_only:
+        return _write_settings_only(ap, a)
     now = compute()
     if not a.write:
         if not GOLDEN_FILE.exists():
@@ -139,20 +152,42 @@ def main(argv=None) -> int:
         msgs = compare(load_recorded()["values"], now)
         print("\n".join(msgs) if msgs else "v1 golden guard: all values within tolerance.")
         return 1 if msgs else 0
-    if not (a.decision and a.decision.upper().startswith("D") and a.decision[1:].isdigit()):
-        ap.error("--write needs --decision Dnn (regenerating the golden values is a logged decision)")
+    _check_decision(ap, a)
     old = load_recorded() if GOLDEN_FILE.exists() else {"log": []}
     changes = compare(old["values"], now) if "values" in old else ["first recording"]
-    log = old.get("log", []) + [{"decision": a.decision.upper(), "date": _dt.date.today().isoformat(),
-                                 "reason": a.reason, "changed": len(changes)}]
-    doc = {"about": "v1 golden guard values (WP28). Regenerate only with tools/golden_v1.py --write --decision Dnn.",
-           "settings": {"map": MAP, "mtpa_fractions_of_Imax": list(FRACTIONS), "speeds": N_SPEEDS,
-                        "rtol": RTOL, "atol": ATOL,
-                        "rtol_located": RTOL_LOCATED, "located": list(LOCATED),
-                        "fixed_fractions_of_Imax": [list(f) for f in FIXED]},
-           "log": log, "values": now}
-    GOLDEN_FILE.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
+    _write(old, now, a, len(changes))
     print(f"Wrote {GOLDEN_FILE} ({len(changes)} change(s)); log entry {a.decision.upper()}.")
+    return 0
+
+
+def _settings() -> dict:
+    return {"map": MAP, "mtpa_fractions_of_Imax": list(FRACTIONS), "speeds": N_SPEEDS,
+            "rtol": RTOL, "atol": ATOL,
+            "rtol_located": RTOL_LOCATED, "located": list(LOCATED),
+            "fixed_fractions_of_Imax": [list(f) for f in FIXED]}
+
+
+def _check_decision(ap, a) -> None:
+    if not (a.decision and a.decision.upper().startswith("D") and a.decision[1:].isdigit()):
+        ap.error("--write / --settings-only need --decision Dnn (changing the golden file is a logged decision)")
+
+
+def _write(old: dict, values: dict, a, changed: int) -> None:
+    log = old.get("log", []) + [{"decision": a.decision.upper(), "date": _dt.date.today().isoformat(),
+                                 "reason": a.reason, "changed": changed}]
+    doc = {"about": "v1 golden guard values (WP28). Regenerate only with tools/golden_v1.py --write --decision Dnn.",
+           "settings": _settings(), "log": log, "values": values}
+    GOLDEN_FILE.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
+
+
+def _write_settings_only(ap, a) -> int:
+    """New tolerance settings, recorded values untouched (D134)."""
+    _check_decision(ap, a)
+    if not GOLDEN_FILE.exists():
+        ap.error(f"--settings-only needs recorded values ({GOLDEN_FILE})")
+    old = load_recorded()
+    _write(old, old["values"], a, 0)
+    print(f"Wrote the settings of {GOLDEN_FILE} (values unchanged); log entry {a.decision.upper()}.")
     return 0
 
 

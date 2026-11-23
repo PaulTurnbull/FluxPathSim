@@ -23,7 +23,9 @@
    "*.mtpa_*.Ld_H",
    "*.mtpa_*.Lq_H",
    "*.base_speed_rpm",
-   "*.envelope[[]*].V_V"
+   "*.envelope[[]*].V_V",
+   "*.envelope[[]*].I_A",
+   "*.envelope[[]*].efficiency"
   ],
   "fixed_fractions_of_Imax": [
    [
@@ -52,6 +54,12 @@
    "date": "2026-11-17",
    "reason": "tolerance classes: MTPA-located quantities 1e-6 (platform difference on Paul's PC, up to 1.9e-8); fixed-current points added at 1e-9; recorded values unchanged",
    "changed": 42
+  },
+  {
+   "decision": "D134",
+   "date": "2026-11-23",
+   "reason": "tolerance classes: envelope current and efficiency are search-located in MTPV (GitHub CI, Python 3.11: Ref-I 3600 rpm I 2.5e-8, efficiency 1.0e-8, torque unchanged); recorded values unchanged",
+   "changed": 0
   }
  ],
  "values": {

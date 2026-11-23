@@ -80,12 +80,14 @@ or a listed test file does not exist, and the runner prints changed files that a
 25 / 50 / 75 / 100 % Imax; flux linkages, torque and apparent Ld, Lq at three fixed currents; base speed; and EM
 torque, shaft torque, current, voltage, efficiency and region at 5 speeds up to the maximum speed.
 
-Two tolerance classes (D95):
+Two tolerance classes (D95, D134):
 
 - **1e-9 relative** for everything computed at given currents or speeds, and for the torque at the MTPA optimum.
   A change of 1e-8 in mu0 fails 60 of these values.
 - **1e-6 relative** for quantities *located* by the MTPA maximum search: the MTPA angle and currents, Ld and Lq
-  evaluated there, base speed and the envelope voltage (`LOCATED` in `tools/golden_v1.py`). The torque is flat at its
+  evaluated there, base speed and the envelope voltage, current and efficiency (`LOCATED` in `tools/golden_v1.py`;
+  current and efficiency added by D134: in MTPV the envelope point is found by a maximum-torque search over the
+  current angle, and GitHub CI on Python 3.11 moved them by 2.5e-8 and 1.0e-8 with the torque unchanged). The torque is flat at its
   maximum, so its location is defined only to about the square root of machine precision (1.5e-8), and it moved by
   up to 1.9e-8 between Paul's Windows PC and Claude's Linux workspace with identical code. The values at the optimum
   agree to 1e-9 on both.
@@ -106,7 +108,14 @@ materially).
 
 If the guard fails on another PC with no code change, look at the `rel` column: a few 1e-10-1e-8 differences in
 search-located quantities are a platform difference (BLAS, NumPy build), not a regression. Record it and adjust the
-tolerance classes by decision, as D95 did; do not regenerate the values.
+tolerance classes by decision, as D95 and D134 did; do not regenerate the values:
+
+```
+.venv\Scripts\python.exe -m tools.golden_v1 --settings-only --decision Dnn --reason "which quantities and why"
+```
+
+`--settings-only` writes the new `LOCATED` list into the file and logs the decision, leaving the recorded values
+untouched (it does not run the designs).
 
 ## 6. What is deliberately not re-run
 

@@ -44,6 +44,9 @@ def test_compare_catches_a_small_change(recorded):
     w = copy.deepcopy(v)
     w["ref_v"]["mtpa_25"]["gamma_deg"] *= 1 + 1.5e-8
     w["ref_i"]["base_speed_rpm"] *= 1 + 5e-9
+    # MTPV envelope point as moved on GitHub CI, Python 3.11 (D134): current and efficiency, torque unchanged
+    w["ref_i"]["envelope"][2]["I_A"] *= 1 + 2.5e-8
+    w["ref_i"]["envelope"][2]["efficiency"] *= 1 - 1.1e-8
     assert g.compare(v, w) == []
     w["ref_v"]["fixed_1"]["Ld_H"] *= 1 + 5e-9
     w["ref_v"]["mtpa_25"]["Lq_H"] *= 1 + 5e-6
@@ -52,8 +55,10 @@ def test_compare_catches_a_small_change(recorded):
 
 def test_tolerance_classes():
     assert g.rtol_for("ref_v.mtpa_50.gamma_deg") == g.RTOL_LOCATED
-    assert g.rtol_for("ref_i.envelope[3].V_V") == g.RTOL_LOCATED
-    for k in ("ref_v.mtpa_50.T_Nm", "ref_v.psi_m_Wb", "ref_i.fixed_2.Ld_H", "ref_i.envelope[3].T_em_Nm"):
+    for k in ("ref_i.envelope[3].V_V", "ref_i.envelope[2].I_A", "ref_v.envelope[4].efficiency"):
+        assert g.rtol_for(k) == g.RTOL_LOCATED
+    for k in ("ref_v.mtpa_50.T_Nm", "ref_v.psi_m_Wb", "ref_i.fixed_2.Ld_H", "ref_i.envelope[3].T_em_Nm",
+              "ref_i.envelope[2].T_shaft_Nm", "ref_v.envelope[0].rpm"):
         assert g.rtol_for(k) == g.RTOL
 
 
@@ -70,3 +75,24 @@ def test_write_needs_a_decision(tmp_path, monkeypatch):
     assert g.main(["--write", "--decision", "D2"]) == 0
     log = g.load_recorded(tmp_path / "golden.json")["log"]
     assert [e["decision"] for e in log] == ["D1", "D2"] and log[1]["changed"] == 1
+
+
+def test_settings_only_keeps_values(tmp_path, monkeypatch):
+    """D134: a tolerance-class change is logged but leaves the recorded values alone, and never runs compute()."""
+    f = tmp_path / "golden.json"
+    monkeypatch.setattr(g, "GOLDEN_FILE", f)
+    monkeypatch.setattr(g, "compute", lambda: {"x": {"a": 1.0}})
+    assert g.main(["--write", "--decision", "D1"]) == 0
+
+    def boom():
+        raise AssertionError("compute() must not run for --settings-only")
+    monkeypatch.setattr(g, "compute", boom)
+    with pytest.raises(SystemExit):
+        g.main(["--settings-only"])
+    with pytest.raises(SystemExit):
+        g.main(["--settings-only", "--write", "--decision", "D2"])
+    monkeypatch.setattr(g, "LOCATED", g.LOCATED + ("*.x.a",))
+    assert g.main(["--settings-only", "--decision", "D2", "--reason", "classes"]) == 0
+    doc = g.load_recorded(f)
+    assert doc["values"] == {"x": {"a": 1.0}} and doc["settings"]["located"][-1] == "*.x.a"
+    assert [(e["decision"], e["changed"]) for e in doc["log"]] == [("D1", 1), ("D2", 0)]
