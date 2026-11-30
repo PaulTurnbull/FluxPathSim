@@ -97,8 +97,9 @@ def plot_design(tag, d, env, em):
     lv = [50, 60, 70, 80, 85, 88, 90, 91, 92, 93, 94, 95, 96]
     lv = [x for x in lv if np.nanmin(E) < x < np.nanmax(E)]
     cmap = matplotlib.colors.LinearSegmentedColormap.from_list("b", SEQ[:5])          # light steps: labels stay legible
-    cf = ax.contourf(em.rpm, em.torque, E, levels=[np.nanmin(E)] + lv + [np.nanmax(E) + 1e-9], cmap=cmap)
-    cs = ax.contour(em.rpm, em.torque, E, levels=lv, colors=INK2, linewidths=0.6)
+    X = np.broadcast_to(em.rpm[None, :], E.shape)
+    cf = ax.contourf(X, em.T_grid, E, levels=[np.nanmin(E)] + lv + [np.nanmax(E) + 1e-9], cmap=cmap)
+    cs = ax.contour(X, em.T_grid, E, levels=lv, colors=INK2, linewidths=0.6)
     ax.grid(False)
     ax.clabel(cs, fontsize=7, fmt="%g", colors=INK)
     ax.plot(rpm, env.T_shaft, color=INK, lw=1.5)

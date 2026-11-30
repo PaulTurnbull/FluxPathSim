@@ -33,9 +33,9 @@ class DesignError(ValueError):
 class RunOptions:
     map_settings: Any = None              # fluxmap.FluxMapSettings (None: defaults, D58)
     loss_settings: Any = None             # losses.LossSettings (None: the design's loss inputs, D63)
-    efficiency_map: bool = False          # spec §4: optional (about 20 s)
-    n_eff_speed: int = 30
-    n_eff_torque: int = 30
+    efficiency_map: bool = False          # spec §4: optional; the window turns it on by default (D135)
+    n_eff_speed: int = 20                 # coarse map (D135): 20 speeds x 20 torque levels under the envelope
+    n_eff_torque: int = 20
     back_emf_rpm: float = 1000.0          # speed for the reported no-load back-EMF
     noload_positions: int = 48            # rotor positions over one electrical period for the back-EMF waveform
     cache: Any = True                     # True: process-wide flux-map cache; a FluxMapCache; False: none

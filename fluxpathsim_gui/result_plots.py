@@ -26,6 +26,7 @@ INK, INK2, GRID = "#1f1f1e", "#6b6b6b", "#e6e4df"
 #: roughly constant-power curve in MTPV (Paul, after WP24, D79); the grid is a little darker in this plot
 REGION_SHADE = {"MTPA": ("#ffffff", 0.0), "id=0": ("#ffffff", 0.0), "FW": ("#8a8780", 0.08), "MTPV": ("#8a8780", 0.18)}
 GRID_ON_BANDS = "#cbc9c2"
+BELOW_50 = "#cfcdc6"             # efficiency map: below 50 % (towards zero torque or speed; D135)
 
 def _style(ax, title=None, xlabel=None, ylabel=None):
     ax.grid(True, color=GRID, lw=0.6)
@@ -264,12 +265,13 @@ def plot_losses(fig, res, stale: bool = False, component: str = "total"):
     label = LOSS_COMPONENTS[component][0]
     a, b = fig.subplots(1, 2, sharey=True)
     Z = _loss_grid(em, component)
+    X, Y = np.broadcast_to(em.rpm[None, :], em.efficiency.shape), em.T_grid     # cells follow the envelope (D135)
     zmax = float(np.nanmax(Z)) if np.isfinite(Z).any() else float("nan")
     zmin = float(np.nanmin(Z)) if np.isfinite(Z).any() else float("nan")
     lv = nice_levels(zmin, zmax)
     if lv:
-        a.contourf(em.rpm, em.torque, Z, levels=[0] + lv + [zmax * 1.001], cmap="Oranges", alpha=0.55)
-        cs = a.contour(em.rpm, em.torque, Z, levels=lv, colors=INK, linewidths=0.8)
+        a.contourf(X, Y, Z, levels=[0] + lv + [zmax * 1.001], cmap="Oranges", alpha=0.55)
+        cs = a.contour(X, Y, Z, levels=lv, colors=INK, linewidths=0.8)
         a.clabel(cs, fontsize=7, fmt=lambda v: f"{v:,.0f} W" if v >= 10 else f"{v:.2g} W", inline_spacing=3)
     _envelope_line(a, em, res)
     r = res.rated
@@ -278,8 +280,12 @@ def plot_losses(fig, res, stale: bool = False, component: str = "total"):
     a.text(0.99, 0.98, f"at rated point: {sum(r.losses.get(k, 0.0) for k in LOSS_COMPONENTS[component][1]):,.0f} W",
            transform=a.transAxes, ha="right", va="top", fontsize=8, color=INK)
     e = np.ma.masked_invalid(100 * em.efficiency)
-    cs = b.contourf(em.rpm, em.torque, e, levels=[50, 70, 80, 85, 88, 90, 92, 94, 95, 96, 97, 98, 99],
-                    cmap="Greens", extend="min")
+    import matplotlib
+
+    greens = matplotlib.colormaps["Greens"].with_extremes(under=BELOW_50)   # below 50 %: towards zero torque
+                                                                            # or speed, not a hole (D135)
+    cs = b.contourf(X, Y, e, levels=[50, 70, 80, 85, 88, 90, 92, 94, 95, 96, 97, 98, 99],
+                    cmap=greens, extend="min")
     fig.colorbar(cs, ax=b, fraction=0.05, pad=0.02, label="efficiency (%)").ax.tick_params(labelsize=7)
     _envelope_line(b, em, res)
     pe, pn, pT = em.peak()

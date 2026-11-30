@@ -55,10 +55,12 @@ def draw_window(sp, theta_r: float) -> tuple:
 
 def network_segments(sp, rp, theta_r: float, net=None) -> list:
     """Drawing geometry of every branch of the network assembled at rotor angle ``theta_r`` (mechanical, rad):
-    a list of ``(branch index, (xa, ya), (xb, yb), kind)`` in mm, stator frame. Rotor nodes are rotated by
-    theta_r; all nodes are wrapped into :func:`draw_window` (the rotor poles stay whole) and each branch's far end
-    is drawn at the periodic image nearest its near end, so no line crosses the window. Shared by
-    :func:`draw_network` and the GUI network view (WP24)."""
+    a list of ``(branch index, (xa, ya), (xb, yb), kind)`` pieces in mm, stator frame. Rotor nodes are rotated by
+    theta_r and all nodes are wrapped into :func:`draw_window` (the rotor poles stay whole). A branch whose ends
+    lie on opposite sides of the sector (it joins a node to the periodic image of another) would cross the
+    unmodelled region if drawn straight; it is drawn as two pieces instead (WP41, reviewer issue 4): from its near
+    node to the window edge, and from the matching point on the opposite edge to its far node. Both pieces carry
+    the branch index. Shared by :func:`draw_network` and the GUI network view (WP24)."""
     from fluxpathsim.mec.builder import assemble
 
     if net is None:
@@ -78,8 +80,8 @@ def network_segments(sp, rp, theta_r: float, net=None) -> list:
     def pos(name):
         if name in xy:
             return xy[name]
-        if name.endswith("~") and name[:-1] in xy:            # anti-periodic image of a node
-            return _rot(xy[name[:-1]], S)
+        if name.endswith("~") and name[:-1] in xy:            # anti-periodic image of a node: the node itself,
+            return xy[name[:-1]]                               # in the window (the edge split below joins it)
         return None
 
     out = []
@@ -87,9 +89,33 @@ def network_segments(sp, rp, theta_r: float, net=None) -> list:
         a, b = pos(br.a), pos(br.b)
         if a is None or b is None:
             continue
-        b = min((_rot(b, m * S) for m in (-1, 0, 1)), key=lambda q: math.dist(q, a))
-        out.append((k, a, b, _kind(br)))
+        m = min((-1, 0, 1), key=lambda j: math.dist(_rot(b, j * S), a))
+        kind = _kind(br)
+        if m == 0:
+            out.append((k, a, b, kind))
+            continue
+        b_img = _rot(b, m * S)                       # the far node's image beyond the edge nearest the near node
+        edge = lo + S if m > 0 else lo               # that edge's drawing angle
+        P = _edge_point(a, b_img, edge)
+        if P is None:                                # parallel to the edge (degenerate): keep the straight line
+            out.append((k, a, b_img, kind))
+            continue
+        out.append((k, a, P, kind))
+        out.append((k, _rot(P, -m * S), b, kind))    # the same point on the opposite edge, to the far node
     return out
+
+
+def _edge_point(a, b, phi: float):
+    """Where the segment a-b meets the ray from the centre at drawing angle phi (from +y, clockwise); None if it
+    is parallel to the ray."""
+    ux, uy = math.sin(phi), math.cos(phi)
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    den = ux * dy - uy * dx
+    if abs(den) < 1e-15:
+        return None
+    t = -(ux * a[1] - uy * a[0]) / den
+    t = min(max(t, 0.0), 1.0)
+    return (a[0] + t * dx, a[1] + t * dy)
 
 
 def network_nodes(sp, rp, theta_r: float) -> np.ndarray:

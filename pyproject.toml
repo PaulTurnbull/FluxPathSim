@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fluxpathsim"
-version = "1.1.0"
+version = "1.1.1"
 description = "Permanent-magnet motor design aid: nonlinear magnetic equivalent circuit (MEC) for torque, power and efficiency prediction"
 readme = "README.md"
 requires-python = ">=3.11"

@@ -112,11 +112,26 @@ common = dict(bootloader_ignore_signals=False, strip=False, upx=False,   # UPX b
               disable_windowed_traceback=False, argv_emulation=False, target_arch=None,
               codesign_identity=None, entitlements_file=None, icon=icon, version=version_info)
 
+# ---- start-up image before Python starts (WP43, reviewer issue 1): PyInstaller's bootloader splash, Windows only
+# (not supported on macOS), on the windowed program; the Qt splash replaces it (fluxpathsim_gui/splash.py). Skipped
+# with FLUXPATHSIM_NO_SPLASH=1, and never allowed to fail the build (it needs Tcl/Tk in the building Python).
+SPLASH_PNG = SPEC_DIR / "splash.png"
+splash = None
+if sys.platform == "win32" and SPLASH_PNG.is_file() and os.environ.get("FLUXPATHSIM_NO_SPLASH", "").strip() != "1":
+    try:
+        splash = Splash(str(SPLASH_PNG), binaries=a.binaries, datas=a.datas,   # noqa: F821
+                        text_pos=None, minify_script=True, always_on_top=True)
+    except Exception as e:
+        print(f"FluxPathSim spec: no bootloader splash ({e}); the Qt splash still shows")
+        splash = None
+splash_exe = [splash] if splash is not None else []
+splash_bin = [splash.binaries] if splash is not None else []
+
 if ONEFILE:
-    exe = EXE(pyz, a.scripts, a.binaries, a.datas, [],    # noqa: F821
+    exe = EXE(pyz, a.scripts, *splash_exe, *splash_bin, a.binaries, a.datas, [],    # noqa: F821
               name=APP, debug=False, console=False, runtime_tmpdir=None, **common)
 else:
-    exe_gui = EXE(pyz, a.scripts, [], exclude_binaries=True,     # noqa: F821
+    exe_gui = EXE(pyz, a.scripts, *splash_exe, [], exclude_binaries=True,     # noqa: F821
                   name=APP, debug=False, console=False, **common)
     exe_con = EXE(pyz, a.scripts, [], exclude_binaries=True,     # noqa: F821
                   name=f"{APP}-console", debug=False, console=True, **common)
@@ -126,7 +141,8 @@ else:
                      bundle_identifier="com.fluxpathsim.app",
                      info_plist={"CFBundleShortVersionString": VERSION, "NSHighResolutionCapable": True})
     else:
-        coll = COLLECT(exe_gui, exe_con, a.binaries, a.datas, strip=False, upx=False, name=APP)   # noqa: F821
+        coll = COLLECT(exe_gui, exe_con, a.binaries, a.datas, *splash_bin,   # noqa: F821
+                       strip=False, upx=False, name=APP)
 
         # ---- extras next to the executables: documentation, example designs, a short README -------------------
         out = Path(DISTPATH) / APP                        # noqa: F821 (DISTPATH is defined by PyInstaller)

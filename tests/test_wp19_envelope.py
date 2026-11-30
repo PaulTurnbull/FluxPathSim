@@ -102,11 +102,17 @@ def test_analytic_efficiency_map_copper_only():
             P_ = T * r * 2 * math.pi / 60
             assert em.efficiency[a, b] == pytest.approx(P_ / (P_ + 1.5 * Rs * em.I[a, b] ** 2), rel=1e-9)
             op = m.torque_request(T, r)
-            assert em.I[a, b] == pytest.approx(op.I)
+            # the fast map (WP40, D135) solves the voltage-limit points exactly; the v1 search approximates them
+            assert em.I[a, b] == pytest.approx(op.I, rel=1e-4) and em.I[a, b] <= op.I * (1 + 1e-6)
     assert em.info["unsolved_inside_envelope"] == 0
     assert em.region[0, 0] == "MTPA" and "FW" in set(em.region[:, 1]) | set(em.region[:, 2])
     e, r, T = em.peak()
     assert e == np.nanmax(em.efficiency)
+    ex = perf.efficiency_map(m, rpm=[500.0, 1500.0, 3000.0], torque=[20.0, 80.0, 200.0, 320.0], method="exact")
+    for b, r in enumerate(ex.rpm):                                 # the v1 algorithm, kept as the reference
+        for a, T in enumerate(ex.torque):
+            if np.isfinite(ex.I[a, b]):
+                assert ex.I[a, b] == pytest.approx(m.torque_request(T, r).I)
 
 
 @pytest.fixture(scope="module")
@@ -144,7 +150,9 @@ def test_reference_efficiency_maps(machines):
     for d, m in machines.values():
         em = perf.efficiency_map(m, rpm_max=d.operating.speed_max_rpm, n_speed=6, n_torque=6)
         assert em.info["unsolved_inside_envelope"] == 0
-        inside = np.isfinite(em.efficiency)
+        assert np.isfinite(em.efficiency).all()                     # filled to the envelope (D135)
+        assert np.all(em.efficiency[0] == 0) and np.all(em.efficiency[:, 0] == 0)    # no shaft power
+        inside = np.isfinite(em.efficiency) & (em.T_grid > 0) & (em.rpm[None, :] > 0)
         assert inside.sum() >= 10
         assert np.all((em.efficiency[inside] > 0.3) & (em.efficiency[inside] < 0.99))
         tot = sum(em.losses[k] for k in ("copper", "stator_teeth", "stator_yoke", "rotor_iron", "mechanical"))

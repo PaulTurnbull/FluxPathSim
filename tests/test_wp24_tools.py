@@ -31,7 +31,7 @@ try:
 except ImportError:
     HAVE_QT = False
 
-FAST = RunSettings(grid_points=11, n_theta=3)
+FAST = RunSettings(grid_points=11, n_theta=3, efficiency_map=False)     # the map is on by default (D135); off here
 REF_I = "benchmarks/ref_i_oilpump.ipm.json"
 REF_V = "benchmarks/ref_v_prius2004.ipm.json"
 
@@ -61,7 +61,8 @@ def test_network_segments_stay_in_the_window(path):
     for th in (default_draw_angle(sp), sp.phi_A, sp.phi_A + 0.37 * sp.tau):
         net = builder.assemble(sp, rp, th, np.zeros(3))
         segs = network_segments(sp, rp, th, net)
-        assert len(segs) == len(net.branches)                     # every branch is drawn
+        assert {k for k, *_ in segs} == set(range(len(net.branches)))   # every branch is drawn (some in two
+        assert len(segs) <= 2 * len(net.branches)                         # pieces at the sector edge, WP41)
         lo, hi = draw_window(sp, th)
         ang = [math.atan2(x, y) for x, y in network_nodes(sp, rp, th)]
         assert all((a - lo + 1e-9) % (2 * math.pi) <= hi - lo + 2e-9 for a in ang)

@@ -57,7 +57,7 @@ paths = [
                                    "tests/test_rotor_segments.py", "tests/test_d89_bridge_span.py", "tests/test_wp34_double_v.py", "tests/test_wp35_double_v_network.py", "tests/test_wp36_spm.py", "tests/test_wp36b_spm_speed.py"]
 "fluxpathsim/mec/segments.py"    = ["tests/test_rotor_segments.py", "tests/test_d89_bridge_span.py"]
 "fluxpathsim/mec/machine.py"     = ["tests/test_wp14_noload.py", "tests/test_wp35_double_v_network.py", "tests/test_wp36_spm.py", "tests/test_wp36b_spm_speed.py"]
-"fluxpathsim/mec/plot.py"        = ["tests/test_wp11_bar_rotor.py", "tests/test_wp24_tools.py", "tests/test_wp36_spm.py", "tests/test_wp36b_spm_speed.py"]
+"fluxpathsim/mec/plot.py"        = ["tests/test_wp11_bar_rotor.py", "tests/test_wp24_tools.py", "tests/test_wp36_spm.py", "tests/test_wp36b_spm_speed.py", "tests/test_wp41_network_edges.py"]
 "fluxpathsim/fluxmap.py"         = ["tests/test_wp15_fluxmap.py", "tests/test_wp16_derived.py", "tests/test_wp36_spm.py", "tests/test_wp36b_spm_speed.py"]
 
 # --- engine: FEMM model and export (WP29; the generator moved here from benchmarks/femm) --------------------------
@@ -69,36 +69,37 @@ paths = [
 
 # --- engine: losses, operating points, results, API -----------------------------------------------------------
 "fluxpathsim/losses.py"          = ["tests/test_wp17_losses.py", "tests/test_wp32_hairpin.py", "tests/test_wp35_double_v_network.py", "tests/test_wp36_spm.py", "tests/test_wp36b_spm_speed.py"]
-"fluxpathsim/performance.py"     = ["tests/test_wp18_operating.py", "tests/test_wp19_envelope.py", "tests/test_wp32_hairpin.py", "tests/test_wp35_double_v_network.py", "tests/test_wp36_spm.py", "tests/test_wp36b_spm_speed.py"]
+"fluxpathsim/performance.py"     = ["tests/test_wp18_operating.py", "tests/test_wp19_envelope.py", "tests/test_wp32_hairpin.py", "tests/test_wp35_double_v_network.py", "tests/test_wp36_spm.py", "tests/test_wp36b_spm_speed.py", "tests/test_wp40_efficiency_map.py"]
 "fluxpathsim/results.py"         = ["tests/test_wp20_api.py", "tests/test_d133_rotor_speed.py", "tests/test_wp30b_part2.py", "tests/test_wp32_hairpin.py", "tests/test_wp36_spm.py", "tests/test_wp36b_spm_speed.py"]
 "fluxpathsim/mass.py"            = ["tests/test_wp30b_part2.py", "tests/test_wp20_api.py"]
 "fluxpathsim/api.py"             = ["tests/test_wp20_api.py", "tests/test_wp30b_part2.py", "tests/test_wp34_double_v.py", "tests/test_wp35_double_v_network.py", "tests/test_wp36_spm.py", "tests/test_wp36b_spm_speed.py"]
 "fluxpathsim/report.py"          = ["tests/test_wp20_api.py", "tests/test_wp30b_part2.py", "tests/test_wp36b_spm_speed.py"]
 
 # --- GUI ----------------------------------------------------------------------------------------------------------
-"fluxpathsim_gui/__init__.py"    = ["tests/test_wp01_skeleton.py", "tests/test_wp21_viewmodel.py"]
+"fluxpathsim_gui/__init__.py"    = ["tests/test_wp01_skeleton.py", "tests/test_wp21_viewmodel.py", "tests/test_wp43_splash.py"]
 "fluxpathsim_gui/__main__.py"    = ["tests/test_wp27_packaging.py"]
 "fluxpathsim_gui/forms.py"       = ["tests/test_wp21_viewmodel.py", "tests/test_wp22_gui.py", "tests/test_wp31_bar.py", "tests/test_wp34_double_v.py", "tests/test_wp36_spm.py", "tests/test_wp36b_spm_speed.py", "tests/test_d128_render_aid.py", "tests/test_d129_rotor_diameter.py"]
 "fluxpathsim_gui/units.py"       = ["tests/test_wp21_viewmodel.py"]
 "fluxpathsim_gui/document.py"    = ["tests/test_wp21_viewmodel.py", "tests/test_wp22_gui.py", "tests/test_wp31_bar.py",
                                 "tests/test_wp32_hairpin.py", "tests/test_wp34_double_v.py", "tests/test_wp35_double_v_network.py", "tests/test_wp36_spm.py", "tests/test_wp36b_spm_speed.py", "tests/test_d128_render_aid.py", "tests/test_d129_rotor_diameter.py"]
-"fluxpathsim_gui/run.py"         = ["tests/test_wp21_viewmodel.py", "tests/test_wp23_results.py", "tests/test_wp36b_spm_speed.py"]
+"fluxpathsim_gui/run.py"         = ["tests/test_wp21_viewmodel.py", "tests/test_wp23_results.py", "tests/test_wp36b_spm_speed.py", "tests/test_wp40_efficiency_map.py"]
 "fluxpathsim_gui/viewmodel.py"   = ["tests/test_wp21_viewmodel.py", "tests/test_wp22_gui.py", "tests/test_wp31_bar.py", "tests/test_wp34_double_v.py", "tests/test_wp36_spm.py", "tests/test_wp36b_spm_speed.py", "tests/test_d128_render_aid.py", "tests/test_d129_rotor_diameter.py"]
 "fluxpathsim_gui/templates/*"    = ["tests/test_wp21_viewmodel.py", "tests/test_wp33_hairpin.py", "tests/test_wp35_double_v_network.py", "tests/test_wp36_spm.py", "tests/test_wp36b_spm_speed.py"]
-"fluxpathsim_gui/prefs.py"       = ["tests/test_wp22_gui.py", "tests/test_wp36b_spm_speed.py", "tests/test_d131_rename.py"]
+"fluxpathsim_gui/prefs.py"       = ["tests/test_wp22_gui.py", "tests/test_wp36b_spm_speed.py", "tests/test_d131_rename.py", "tests/test_wp40_efficiency_map.py"]
 "fluxpathsim_gui/geometry_view.py" = ["tests/test_wp22_gui.py", "tests/test_wp31_bar.py", "tests/test_wp34_double_v.py"]
-"fluxpathsim_gui/qt_inputs.py"   = ["tests/test_wp22_gui.py", "tests/test_wp30b_part2.py", "tests/test_wp36b_spm_speed.py", "tests/test_d128_render_aid.py", "tests/test_d129_rotor_diameter.py"]
+"fluxpathsim_gui/qt_inputs.py"   = ["tests/test_wp22_gui.py", "tests/test_wp30b_part2.py", "tests/test_wp36b_spm_speed.py", "tests/test_d128_render_aid.py", "tests/test_d129_rotor_diameter.py", "tests/test_wp42_input_rows.py"]
+"fluxpathsim_gui/row_style.py"   = ["tests/test_wp42_input_rows.py"]
 "fluxpathsim_gui/qt_geometry.py" = ["tests/test_wp22_gui.py", "tests/test_d128_render_aid.py"]
 "fluxpathsim_gui/app.py"         = ["tests/test_wp22_gui.py", "tests/test_wp23_results.py", "tests/test_wp24_tools.py",
                                 "tests/test_wp29_gui.py", "tests/test_wp29b_gui.py", "tests/test_wp30_wizard.py",
-                                "tests/test_wp30b_part2.py", "tests/test_wp33_hairpin.py"]
+                                "tests/test_wp30b_part2.py", "tests/test_wp33_hairpin.py", "tests/test_wp43_splash.py"]
 "fluxpathsim_gui/about.py"       = ["tests/test_wp22_gui.py", "tests/test_d131_rename.py"]
-"fluxpathsim_gui/result_plots.py" = ["tests/test_wp23_results.py"]
+"fluxpathsim_gui/result_plots.py" = ["tests/test_wp23_results.py", "tests/test_wp40_efficiency_map.py"]
 "fluxpathsim_gui/qt_results.py"  = ["tests/test_wp23_results.py"]
 "fluxpathsim_gui/quantities.py"  = ["tests/test_wp24_tools.py", "tests/test_wp30b_part2.py"]
 "fluxpathsim_gui/compare.py"     = ["tests/test_wp24_tools.py", "tests/test_wp30b_part2.py"]
 "fluxpathsim_gui/sweep.py"       = ["tests/test_wp24_tools.py", "tests/test_d129_rotor_diameter.py"]
-"fluxpathsim_gui/network_view.py" = ["tests/test_wp24_tools.py"]
+"fluxpathsim_gui/network_view.py" = ["tests/test_wp24_tools.py", "tests/test_wp41_network_edges.py"]
 "fluxpathsim_gui/plot_export.py" = ["tests/test_wp24_tools.py"]
 "fluxpathsim_gui/qt_tools.py"    = ["tests/test_wp24_tools.py", "tests/test_wp29_gui.py", "tests/test_wp29b_gui.py", "tests/test_wp30_wizard.py",
                                 "tests/test_wp30b_part2.py", "tests/test_wp33_hairpin.py"]
@@ -106,7 +107,9 @@ paths = [
 "fluxpathsim_gui/dxf_export.py"  = ["tests/test_wp29b_gui.py"]
 "fluxpathsim_gui/winding_wizard.py" = ["tests/test_wp30_wizard.py", "tests/test_wp30b_part2.py", "tests/test_wp33_hairpin.py"]
 "fluxpathsim_gui/winding_plots.py" = ["tests/test_wp30b_part2.py", "tests/test_wp31_bar.py", "tests/test_wp33_hairpin.py"]
-"fluxpathsim_gui/launcher.py"    = ["tests/test_wp27_packaging.py"]
+"fluxpathsim_gui/launcher.py"    = ["tests/test_wp27_packaging.py", "tests/test_wp43_splash.py"]
+"fluxpathsim_gui/splash.py"      = ["tests/test_wp43_splash.py"]
+"fluxpathsim_gui/paths.py"       = ["tests/test_wp43_splash.py", "tests/test_wp22_gui.py", "tests/test_d131_rename.py"]
 "fluxpathsim_gui/selftest.py"    = ["tests/test_wp27_packaging.py", "tests/test_wp39_release.py"]
 "fluxpathsim_gui/resources/*"    = ["tests/test_wp27_packaging.py"]
 
@@ -127,7 +130,7 @@ paths = [
 "benchmarks/references/*"    = []
 
 # --- packaging, build, docs, tooling ------------------------------------------------------------------------------
-"packaging/*"                = ["tests/test_wp27_packaging.py", "tests/test_wp39_release.py", "tests/test_d131_rename.py"]
+"packaging/*"                = ["tests/test_wp27_packaging.py", "tests/test_wp39_release.py", "tests/test_d131_rename.py", "tests/test_wp43_splash.py", "tests/test_wp44_release.py"]
 "BUILD_EXE.bat"              = ["tests/test_wp27_packaging.py"]
 "TESTS.bat"                  = ["tests/test_wp28_test_tiers.py"]
 "pyproject.toml"             = ["tests/test_wp01_skeleton.py", "tests/test_wp27_packaging.py", "tests/test_wp28_test_tiers.py", "tests/test_wp39_release.py", "tests/test_d131_rename.py"]
@@ -153,4 +156,5 @@ paths = [
 ".gitignore"                 = []
 ".gitattributes"             = []
 "tools/export_release.py"    = ["tests/test_release_export.py"]
+"tools/release_notes.py"     = ["tests/test_wp44_release.py"]
 "packaging/release/*"       = ["tests/test_release_export.py"]

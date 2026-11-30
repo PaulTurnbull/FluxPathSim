@@ -538,19 +538,36 @@ def _install_error_dialog() -> None:
     sys.excepthook = hook
 
 
-def main(argv=None) -> int:
+def main(argv=None, splash=None, timer=None) -> int:
+    """Start the window. From the launcher, ``splash`` is the start-up splash (closed when the window shows, or
+    before a start-up error) and ``timer`` records the stages (WP43)."""
+    from . import splash as S
+
     argv = list(sys.argv if argv is None else argv)
     import matplotlib
     matplotlib.use("QtAgg")
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(argv)
     app.setApplicationName(APP_TITLE)
     app.setOrganizationName(APP_TITLE)
+    try:
+        win = MainWindow()
+        if timer is not None:
+            timer.mark("window built (template drawn)")
+        files = [a for a in argv[1:] if not a.startswith("-")]
+        if files:
+            S.message(splash, "design")
+            win.vm.open(files[0])
+            if timer is not None:
+                timer.mark("design opened")
+    except BaseException:
+        S.close(splash)
+        raise
     _install_error_dialog()
-    win = MainWindow()
-    files = [a for a in argv[1:] if not a.startswith("-")]
-    if files:
-        win.vm.open(files[0])
     win.show()
+    S.close(splash, win)
+    if timer is not None:
+        timer.mark("window shown")
+        timer.write()
     return app.exec()
 
 

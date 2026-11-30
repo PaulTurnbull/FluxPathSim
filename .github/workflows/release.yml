@@ -1,0 +1,128 @@
+# Release build on GitHub's machines (WP44, D137; reviewer issue 6, distribution stage 1).
+#
+# On a version tag (v1.1.1, ...): runs the tests, builds the Python wheel and source archive and the Windows
+# executable (the same spec as BUILD_EXE.bat, self-tested), writes SHA256SUMS.txt, records signed build-provenance
+# attestations for every file (anyone can check a download with `gh attestation verify FILE -R OWNER/FluxPathSim`)
+# and creates a DRAFT GitHub release for Paul to read and publish. The PyPI upload waits for Paul's approval of the
+# "pypi" environment and uses trusted publishing (no stored password or token). Releases are therefore built from
+# the public source in a clean machine, never on a personal PC.
+#
+# Run by hand (Actions > release > Run workflow) it builds and attests the files as a test, without a release.
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Tag matches the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: python tools/release_notes.py --check-tag "${{ github.ref_name }}"
+      - name: Self-test (no window)
+        run: python -m fluxpathsim_gui --self-test --no-gui
+      - name: Tests (not slow)
+        run: python -m pytest -q -m "not slow"
+
+  python-dist:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build wheel and source archive
+        run: |
+          python -m pip install build
+          python -m build --outdir dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: dist/*
+          if-no-files-found: error
+
+  windows-exe:
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install -e ".[gui,build]"
+      - name: Build the executable (packaging/FluxPathSim.spec, as BUILD_EXE.bat)
+        run: python -m PyInstaller --noconfirm --clean --distpath dist --workpath build packaging/FluxPathSim.spec
+      - name: Self-test of the built program
+        run: dist/FluxPathSim/FluxPathSim-console.exe --self-test --no-gui
+      - name: Zip
+        shell: pwsh
+        run: |
+          $ver = python -c "import fluxpathsim; print(fluxpathsim.__version__)"
+          Compress-Archive -Path dist/FluxPathSim -DestinationPath "dist/FluxPathSim-$ver-win64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: dist/FluxPathSim-*-win64.zip
+          if-no-files-found: error
+
+  release:
+    needs: [python-dist, windows-exe]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write          # create the draft release
+      id-token: write          # sign the attestations (Sigstore, through GitHub)
+      attestations: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          cd out
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Build-provenance attestations
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            out/*.zip
+            out/*.whl
+            out/*.tar.gz
+      - name: Draft release (Paul reads it and presses Publish)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python tools/release_notes.py --tag "${{ github.ref_name }}" > notes.md
+          gh release create "${{ github.ref_name }}" out/* --draft --verify-tag \
+            --title "FluxPathSim ${GITHUB_REF_NAME#v}" --notes-file notes.md
+
+  pypi:
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi               # repository setting: Paul is the required reviewer, so nothing publishes without him
+      url: https://pypi.org/p/fluxpathsim
+    permissions:
+      id-token: write          # trusted publishing: PyPI checks this workflow's identity, no token is stored
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1

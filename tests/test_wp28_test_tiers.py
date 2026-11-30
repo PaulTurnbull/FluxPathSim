@@ -40,7 +40,8 @@ def test_sample_diff_engine_module(imap):
     imp = it.impact(["fluxpathsim/performance.py"], imap)
     assert imp.tests == ALWAYS + ["tests/test_wp18_operating.py", "tests/test_wp19_envelope.py",
                                   "tests/test_wp32_hairpin.py", "tests/test_wp35_double_v_network.py",
-                                  "tests/test_wp36_spm.py", "tests/test_wp36b_spm_speed.py"]
+                                  "tests/test_wp36_spm.py", "tests/test_wp36b_spm_speed.py",
+                                  "tests/test_wp40_efficiency_map.py"]
     assert imp.shared_core == ["fluxpathsim/performance.py"] and not imp.unmapped
 
 

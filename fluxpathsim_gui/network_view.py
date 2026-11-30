@@ -52,6 +52,10 @@ class BranchInfo:
     area_mm2: float
     a: tuple                          # (x, y) mm
     b: tuple
+    pieces: tuple = ()                # ((a, b), ...) drawn segments: two where the branch crosses the sector edge (WP41)
+
+    def segments(self) -> tuple:
+        return self.pieces or ((self.a, self.b),)
 
     def text(self) -> str:
         parts = [f"{self.name}" + (f" [{self.key}]" if self.key and self.key != self.name else ""),
@@ -179,16 +183,19 @@ def solve_snapshot(design, point: str = "no_load", position: Optional[int] = Non
     fl = builder.flux_linkage(sp, rp, th, i_d, i_q)
     sol = fl.solution
     net = sol.network
-    segs = {kk: (a, b, kind) for kk, a, b, kind in network_segments(sp, rp, th, net)}
+    segs: dict = {}
+    for kk, a, b, kind in network_segments(sp, rp, th, net):
+        segs.setdefault(kk, ([], kind))[0].append((a, b))
     branches = []
     for kk, br in enumerate(net.branches):
         if kk not in segs:
             continue
-        a, b, kind = segs[kk]
+        pieces, kind = segs[kk]
+        a, b = pieces[0][0], pieces[-1][1]
         area = br.area_m2 or float("nan")
         branches.append(BranchInfo(kk, br.name, br.key or "", kind, br.bh is not None, float(sol.phi[kk]),
                                    float(sol.drop[kk]), float(sol.phi[kk] / br.area_m2) if br.area_m2 else float("nan"),
-                                   (br.length_m or float("nan")) * 1e3, area * 1e6, a, b))
+                                   (br.length_m or float("nan")) * 1e3, area * 1e6, a, b, tuple(pieces)))
     return NetworkSnapshot(design, sp, rp, th, k, n, point, i_d, i_q, float(fl.lambda_d), float(fl.lambda_q),
                            branches, len(net.nodes) if hasattr(net, "nodes") else 0,
                            sum(1 for br in net.branches if br.bh is not None), float(sol.kcl_residual),
@@ -283,14 +290,15 @@ class NetworkView:
         segs, cols, widths, styles = [], [], [], []
         for b in s.branches:
             st = KIND_STYLE[b.kind]
-            segs.append([b.a, b.b])
-            widths.append(0.4 + 3.2 * abs(b.flux_Wb) / phi_max)
-            if self.colour == "B":
-                cols.append(cmap(norm(abs(b.B_T))) if math.isfinite(b.B_T) else NO_AREA_COLOUR)
-                styles.append("solid")
-            else:
-                cols.append(st["color"])
-                styles.append("dashed" if st.get("ls") == "--" else "solid")
+            for pa, pb in b.segments():                  # two pieces where the branch crosses the sector edge
+                segs.append([pa, pb])
+                widths.append(0.4 + 3.2 * abs(b.flux_Wb) / phi_max)
+                if self.colour == "B":
+                    cols.append(cmap(norm(abs(b.B_T))) if math.isfinite(b.B_T) else NO_AREA_COLOUR)
+                    styles.append("solid")
+                else:
+                    cols.append(st["color"])
+                    styles.append("dashed" if st.get("ls") == "--" else "solid")
         lc = LineCollection(segs, colors=cols, linewidths=widths, linestyles=styles, capstyle="round", zorder=5)
         ax.add_collection(lc)
         pts = network_nodes(sp, s.rp, s.theta_r)
@@ -310,7 +318,7 @@ class NetworkView:
             return ""
         best, dmin = None, tol_mm
         for b in s.branches:
-            d = _seg_dist((x, y), b.a, b.b)
+            d = min(_seg_dist((x, y), pa, pb) for pa, pb in b.segments())
             if d < dmin:
                 best, dmin = b, d
         return best.text() if best is not None else ""

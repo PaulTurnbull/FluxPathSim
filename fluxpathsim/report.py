@@ -54,7 +54,7 @@ def to_dict(res) -> dict:
                          "max_power_W": res.envelope.max_power_W, "max_power_rpm": res.envelope.max_power_rpm}
     if res.efficiency_map is not None:
         em = res.efficiency_map
-        d["efficiency_map"] = {"rpm": em.rpm, "torque_Nm": em.torque, "efficiency": em.efficiency,
+        d["efficiency_map"] = {"rpm": em.rpm, "torque_Nm": em.T_grid, "efficiency": em.efficiency,
                                "T_max_Nm": em.T_max, "losses_W": em.losses}
     return _clean(d)
 
@@ -92,8 +92,10 @@ def to_csv(res, path_stem) -> list[Path]:
         with p.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["rpm", "torque_Nm", "efficiency", "I_A", "region"] + [f"loss_{k}_W" for k in names])
+            TG = em.T_grid
             for b, r in enumerate(em.rpm):
-                for a, T in enumerate(em.torque):
+                for a in range(TG.shape[0]):
+                    T = TG[a, b]
                     if np.isfinite(em.efficiency[a, b]):
                         w.writerow([r, T, em.efficiency[a, b], em.I[a, b], em.region[a, b]]
                                    + [em.losses[k][a, b] for k in names])
@@ -208,8 +210,9 @@ def to_pdf(res, path) -> Path:
         E = 100 * em.efficiency
         lv = [x for x in (50, 60, 70, 80, 85, 88, 90, 91, 92, 93, 94, 95, 96, 97) if np.nanmin(E) < x < np.nanmax(E)]
         style(ax, "Efficiency (%) over shaft torque and speed, minimum current")
-        ax.contourf(em.rpm, em.torque, E, levels=[np.nanmin(E)] + lv + [np.nanmax(E) + 1e-9], cmap=cmap)
-        cs = ax.contour(em.rpm, em.torque, E, levels=lv, colors=INK2, linewidths=0.5)
+        X = np.broadcast_to(em.rpm[None, :], E.shape)
+        ax.contourf(X, em.T_grid, E, levels=[np.nanmin(E)] + lv + [np.nanmax(E) + 1e-9], cmap=cmap)
+        cs = ax.contour(X, em.T_grid, E, levels=lv, colors=INK2, linewidths=0.5)
         ax.clabel(cs, fontsize=6.5, fmt="%g", colors=INK)
         ax.plot(rpm, [p.T_shaft for p in pts], color=INK, lw=1.2)
         ax.set_xlabel("rpm", fontsize=8, color=INK2)

@@ -213,9 +213,10 @@ def test_reports_with_efficiency_map(tmp_path):
     files = report.to_csv(r, tmp_path / "m")
     assert files[-1].name == "m_efficiency.csv"
     rows = list(csv.DictReader(files[-1].open()))
-    assert rows and 0 < float(rows[0]["efficiency"]) < 1
+    assert rows and all(0 <= float(x["efficiency"]) < 1 for x in rows)
+    assert any(0.5 < float(x["efficiency"]) < 1 for x in rows)
     d = json.loads(report.to_json(r, tmp_path / "m.json").read_text())
-    assert len(d["efficiency_map"]["rpm"]) == 4
+    assert len(d["efficiency_map"]["rpm"]) == 5                  # standstill + 4 speeds (D135)
     assert report.to_pdf(r, tmp_path / "m.pdf").stat().st_size > 10_000
 
 

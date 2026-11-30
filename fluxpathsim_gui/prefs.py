@@ -15,25 +15,11 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from .paths import _config_dir, config_dir                   # noqa: F401 (light module: also used by the splash)
 from .run import GRID_CHOICES, N_THETA_CHOICES, RunSettings
 from .units import LENGTH_SYSTEMS
 
 MAX_RECENT = 8
-
-
-def _config_dir(win: str, mac: str, other: str) -> Path:
-    if sys.platform.startswith("win"):
-        return Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / win
-    if sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / mac
-    return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / other
-
-
-def config_dir() -> Path:
-    env = os.environ.get("FLUXPATHSIM_CONFIG_DIR")
-    if env:
-        return Path(env)
-    return _config_dir("FluxPathSim", "FluxPathSim", "fluxpathsim")
 
 
 def legacy_config_dir() -> Path:
@@ -99,11 +85,15 @@ class Preferences:
             e = r.get("efficiency_map")
             b = r.get("back_emf_rpm")
             sm = r.get("spm_small_map")
+            fine = r.get("eff_map_fine")
+            if "eff_map_fine" not in r:           # settings saved before 1.1.1: the map was off by default, and
+                e = rs.efficiency_map             # took 20 s; it now takes < 1 s and is on by default (D135)
             p.run = RunSettings(grid_points=g if g in GRID_CHOICES else rs.grid_points,
                                 n_theta=n if n in N_THETA_CHOICES else rs.n_theta,
                                 efficiency_map=e if isinstance(e, bool) else rs.efficiency_map,
                                 back_emf_rpm=float(b) if isinstance(b, (int, float)) and b > 0 else rs.back_emf_rpm,
-                                spm_small_map=sm if isinstance(sm, bool) else rs.spm_small_map)
+                                spm_small_map=sm if isinstance(sm, bool) else rs.spm_small_map,
+                                eff_map_fine=fine if isinstance(fine, bool) else rs.eff_map_fine)
         if isinstance(d.get("recent_files"), list):
             p.recent_files = [str(x) for x in d["recent_files"] if isinstance(x, str)][:MAX_RECENT]
         for k in ("last_dir", "window_geometry", "window_state"):

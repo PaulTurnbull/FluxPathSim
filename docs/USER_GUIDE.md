@@ -122,9 +122,15 @@ finite-element analysis (FEA). Accuracy on the designs validated so far is summa
 
 ## 2. Installing and starting
 
+**With Python, from PyPI.** `pip install "fluxpathsim[gui]"`, then `fluxpathsim` starts the window (any system with
+Python 3.11 or later).
+
 **The executable (no Python needed).** Unzip `FluxPathSim-<version>-win64.zip` anywhere and double-click
 `FluxPathSim\FluxPathSim.exe`. If Windows says "Windows protected your PC", click **More info > Run anyway** (the program
-is not code-signed). The first start can take 10-20 s. `FluxPathSim-console.exe` is the same program with a console
+is not code-signed; the README's *Installing and verifying* shows how to check that a download is the published
+build). A start-up window with a status line appears at once; the first start can take 10-20 s while Windows
+checks the new files, later starts are quicker. `--startup-timing` writes the time of each start-up stage to
+`startup_timing.txt` in the settings folder (useful when reporting a slow start). `FluxPathSim-console.exe` is the same program with a console
 window that keeps error messages visible; `FluxPathSim-console.exe --self-test` checks the installation in about
 20 s and ends with "Self-test passed.".
 
@@ -205,7 +211,9 @@ input. See *Getting a design to draw* in section 5.2.
 
 ### 5.2 How fields behave
 
-- Each input shows its symbol and unit; the tooltip gives its definition and a typical range.
+- Each input shows its symbol and unit; the tooltip gives its definition and a typical range. Fields and units sit
+  at the same place on every tab, so nothing moves when you switch tabs; rows are shaded alternately, and the row
+  you are editing is highlighted with its label in bold (D136).
 - **Red outline** = error, with a one-line reason under the field ("magnet pocket intersects shaft"). Errors
   block **Run** but never block typing: you can pass through invalid states while editing.
 - **Amber outline** = warning: the run is allowed, but have a look (for example wire fill above 75 %).
@@ -392,7 +400,7 @@ slot. The **Winding wizard...** button at the top of the Winding tab opens the w
 | Max phase current | Imax | **A rms** (stored as peak). Sets the current limit and the flux-map range (1.2 x Imax) |
 | Max modulation index | mmax | fraction of the SVPWM linear limit, default 0.95. The peak phase voltage limit is Vmax = mmax Vdc / sqrt 3 |
 | Maximum speed | nmax | rpm |
-| Speed points | Nn | points from 0 to nmax on the envelope, default 50 |
+| Speed points | Nn | points from 0 to nmax on the torque-speed curve, default 50 (the efficiency and loss maps have their own resolution, below) |
 | Explicit speed list | n_list | rpm, comma-separated; replaces the range when given |
 | Control mode | | **Envelope** (MTPA + flux weakening + MTPV: the maximum torque at each speed), **id = 0, field weakening above base speed** (iq only up to base speed, then just enough -id to hold the voltage; the usual surface-magnet drive, D127) or **Fixed current and angle** |
 | Fixed current, angle | I, gamma | for the fixed mode: A rms and degrees from +q |
@@ -404,7 +412,8 @@ slot. The **Winding wizard...** button at the top of the Winding tab opens the w
 | Flux-map grid | 11, 15, 21, 31, 41 | points in id and in iq; default 21. Finer is slower (time grows with the square) |
 | Rotor positions | 1, 3, 5, 7 | positions averaged over the ripple period; default 5. Odd counts only (even counts alias the slot ripple) |
 | Small flux map for surface magnets | on / off | surface-magnet rotors only: a 5 x 7 grid in place of the grid above (about 1 s; within 0.1 % of 21 x 21 on Ref-S, D127); default on |
-| Compute efficiency map | on / off | adds the efficiency and loss maps, about 20 s more |
+| Efficiency and loss maps | on / off | default on; the maps over the whole region under the torque-speed curve (D135) |
+| Map resolution | Coarse (20 x 20), Fine (50 x 50) | speeds x torque levels; coarse under a second, fine a few seconds |
 | Back-EMF speed | rpm | speed at which the no-load back-EMF is reported, default 1000 |
 
 The defaults (21 x 21, 5 positions) change torque by under 1 % when refined further; 15 x 15 with 3 positions is
@@ -421,7 +430,7 @@ Use "source" to record where the data came from.
    2200 nonlinear solves at the defaults, typically 6-8 s;
 2. computes the no-load back-EMF, the torque-speed envelope (or the fixed points), the losses and the design
    checks, about 1-2 s;
-3. optionally the efficiency map (about 20 s).
+3. the efficiency and loss maps (on by default; under a second at the coarse resolution).
 
 **Cancel** (Esc) stops the flux maps between solves; the envelope and efficiency-map stages finish first.
 
@@ -484,10 +493,14 @@ show the saturation and cross-coupling the envelope is built from.
 
 ### 7.5 Losses
 
-Needs **Compute efficiency map** ticked in the run settings. Left: a **loss map**, lines of constant loss over
-the torque-speed plane inside the envelope (the **Loss shown** box picks total, copper, iron or friction and
-windage), with the value at the rated point. Right: the **efficiency map** over the same plane, each point run at
-minimum current, with the peak marked. Both use shaft torque.
+Needs **Efficiency and loss maps** ticked in the run settings (the default). Left: a **loss map**, lines of
+constant loss over the torque-speed plane inside the envelope (the **Loss shown** box picks total, copper, iron or
+friction and windage), with the value at the rated point. Right: the **efficiency map** over the same plane, each
+point run at minimum current, with the peak marked. Both use shaft torque and fill the whole region under the
+torque-speed curve: at each speed the torque levels run from zero to that speed's maximum, and the speeds start at
+standstill. Efficiency below 50 % (towards zero torque or zero speed, where it falls to zero) is grey. The map is
+solved speed by speed (D135): at the coarse resolution it takes under a second, and agrees with a point-by-point
+minimum-current search to within 0.04 points of efficiency.
 
 ### 7.6 MEC network
 
@@ -495,7 +508,9 @@ The magnetic circuit itself, drawn over the cross-section of the modelled sector
 density |B| (same scale as the geometry colouring) or by type (iron, magnet, air leakage, bridge/post, air gap),
 with line width proportional to its flux. Hover a branch for its flux, MMF drop, B, length and area. Choose the
 operating point (no load, rated point, typical point, any envelope point by speed, or the demagnetization check)
-and the rotor position. No load works before a run. This view is how to see *why* a design behaves as it does:
+and the rotor position. No load works before a run. A branch that joins the two edges of the modelled sector (the
+sector repeats round the machine) is drawn as two pieces, each ending at an edge, so nothing is drawn outside the
+modelled sector. This view is how to see *why* a design behaves as it does:
 which teeth saturate, how much flux the bridges carry, where the q-axis flux goes.
 
 ### 7.7 Plot tools
@@ -743,7 +758,7 @@ known limits; the most important are:
 | The run fails with a convergence message | Very rare. Reduce Imax or check for nearly-closed iron paths (a very thin rotor yoke or q-axis rib) |
 | The MTPA line wanders, or torque hardly changes with current angle | See the reluctance-torque check (section 7.2): the q axis saturates |
 | Results look stale | The out-of-date banner: press F5 |
-| A run takes long every time | Normal for geometry changes (new flux maps). For exploration use a 15 x 15 grid with 3 positions, and leave the efficiency map off until needed |
+| A run takes long every time | Normal for geometry changes (new flux maps). For exploration use a 15 x 15 grid with 3 positions |
 | A DXF opens 25.4 times too large or small | The file is in mm (`$INSUNITS` = 4); some programs ignore that and ask: import it as millimetres |
 | The CAD program will not extrude a DXF profile | Extrude one layer at a time (stator or rotor); the outlines of different layers overlap by design (magnets inside pockets) |
 | Reset the window layout, unit and run settings | Close the program and delete `%APPDATA%\FluxPathSim\settings.json` |

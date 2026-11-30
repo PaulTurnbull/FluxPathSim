@@ -269,7 +269,9 @@ class OperatingSpec(_Base):
     mmax: float = _f(0.95, symbol="mmax", unit="-", label="Max modulation index (of SVPWM linear limit)",
                      gt=0, le=1.1547)
     speed_max_rpm: float = _f(symbol="nmax", unit="rpm", label="Maximum speed", gt=0)
-    speed_points: int = _f(50, symbol="Nn", unit="-", label="Speed points on envelope", ge=2)
+    speed_points: int = _f(50, symbol="Nn", unit="-", label="Speed points on envelope", ge=2,
+                           tip="Speeds on the torque-speed curve. The efficiency and loss maps have their own "
+                               "resolution (run settings).")
     speeds_rpm: Optional[list[float]] = _f(None, symbol="n_list", unit="rpm",
                                            label="Explicit speed list (overrides range)")
     control: Literal["envelope", "fixed", "id0"] = _f(

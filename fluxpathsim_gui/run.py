@@ -28,6 +28,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Callable, Optional
 
 from fluxpathsim import api
+from fluxpathsim.performance import EFF_MAP_GRIDS
 from fluxpathsim.fluxmap import SPM_MAP_GRID, FluxMapCancelled, FluxMapSettings, default_cache, is_surface, map_key
 
 GRID_CHOICES = (11, 15, 21, 31, 41)
@@ -39,7 +40,8 @@ class RunSettings:
     """Run settings shown on the Operating tab (not stored in the design file)."""
     grid_points: int = 21               # n_id = n_iq (D58)
     n_theta: int = 5                    # rotor positions over the dq ripple period (D58)
-    efficiency_map: bool = False        # spec §4: optional (about 20 s)
+    efficiency_map: bool = True         # efficiency and loss maps; on by default since the coarse map takes < 1 s (D135)
+    eff_map_fine: bool = False          # fine map (50 x 50, a few seconds) in place of the coarse 20 x 20 (D135)
     back_emf_rpm: float = 1000.0
     spm_small_map: bool = True          # surface magnets: 5 x 7 grid in place of grid_points (WP36b, D127)
 
@@ -61,7 +63,9 @@ class RunSettings:
         return FluxMapSettings(n_id=self.grid_points, n_iq=self.grid_points, n_theta=self.n_theta)
 
     def options(self, design=None) -> api.RunOptions:
+        n_s, n_T = EFF_MAP_GRIDS["fine" if self.eff_map_fine else "coarse"]
         return api.RunOptions(map_settings=self.map_settings(design), efficiency_map=self.efficiency_map,
+                              n_eff_speed=n_s, n_eff_torque=n_T,
                               back_emf_rpm=self.back_emf_rpm)
 
 

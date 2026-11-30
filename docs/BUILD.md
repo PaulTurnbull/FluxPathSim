@@ -139,10 +139,10 @@ Single file: `$env:FLUXPATHSIM_ONEFILE = "1"` before the PyInstaller line (`Remo
 
 ## 7. Version number for a release
 
-The version comes from one place, `__version__` in `fluxpathsim\__init__.py` (also `version` in `pyproject.toml`; keep
-the two the same). It appears in Help > About, `--version`, the self-test, the exe's file properties and the zip
-name. It stays 0.0.1 until the v1.0 release at CP12, when both become 1.0.0 (and the history gets the tag
-`v1.0.0`) before the release build.
+The version comes from one place, `__version__` in `fluxpathsim\__init__.py` (also `version` in `pyproject.toml` and
+`CITATION.cff`; keep them the same). It appears in Help > About, `--version`, the self-test, the exe's file
+properties and the zip name. Public releases are built by GitHub Actions from a version tag, not with this script:
+see [RELEASING.md](RELEASING.md). `BUILD_EXE.bat` remains for trying a build on your own PC.
 
 ## 8. Troubleshooting
 
@@ -157,7 +157,8 @@ name. It stays 0.0.1 until the v1.0 release at CP12, when both become 1.0.0 (and
 | Step 4: `FileNotFoundError` for a `.json` or `.png` | A data file is missing from `datas` in the spec (a new data file was added to the code but not to the spec). |
 | Step 4: "Could not find the Qt platform plugin 'windows'" | Usually an old PyInstaller with a newer PySide6: step 1 updates it, so run again; otherwise `python -m pip install --upgrade pyinstaller pyinstaller-hooks-contrib PySide6`. |
 | Windows Defender quarantines `FluxPathSim.exe` or deletes files from `dist` | A false positive, more common for unsigned PyInstaller programs (and the single-file variant). Restore it from Windows Security > Protection history, or add the `dist` folder as an exclusion while building. |
-| The program starts slowly the first time | Normal: Windows scans the new files and Matplotlib builds its font cache (`%USERPROFILE%\.matplotlib`). Later starts are quick (except the single-file variant). |
+| The program starts slowly the first time | Normal: Windows scans the new files and Matplotlib builds its font cache (`%USERPROFILE%\.matplotlib`). Later starts are quick (except the single-file variant). The start-up image and splash show meanwhile; `FluxPathSim.exe --startup-timing` writes the time of each stage to `startup_timing.txt` in the settings folder. |
+| Step 3: an error about the splash or Tcl/Tk | The start-up image (PyInstaller's bootloader splash, `packaging\splash.png`) needs Tcl/Tk in the building Python. The spec skips it with a message if it cannot be made; to leave it out on purpose, `set FLUXPATHSIM_NO_SPLASH=1` before `BUILD_EXE.bat`. The Qt splash still shows. |
 | Double-clicking `FluxPathSim.exe` does nothing visible | Start `FluxPathSim-console.exe` instead: the console shows the error. Then `FluxPathSim-console.exe --self-test`. |
 | An error dialog appears while using the program | "Show Details..." holds the full message; copy it for Claude. Errors after start-up never close the window. |
 

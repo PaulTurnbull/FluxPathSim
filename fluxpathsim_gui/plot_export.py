@@ -78,8 +78,10 @@ def data_losses(res) -> str:
     em = res.efficiency_map
     keys = list(em.losses)
     rows = []
-    for a, T in enumerate(em.torque):
+    TG = em.T_grid
+    for a in range(TG.shape[0]):
         for b, n in enumerate(em.rpm):
+            T = TG[a, b]
             e = em.efficiency[a, b]
             if not np.isfinite(e):
                 continue

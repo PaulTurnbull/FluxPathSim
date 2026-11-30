@@ -4,7 +4,7 @@ Core engine with no GUI dependency. See the specification and execution plan
 for module responsibilities and the work package (WP) that builds each one.
 """
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 
 # Modules of the core engine, in pipeline order (spec fig. 1).
 CORE_MODULES = (

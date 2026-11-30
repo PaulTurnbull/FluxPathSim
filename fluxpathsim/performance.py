@@ -441,7 +441,7 @@ class PMMachine:
         return self.point(i_d, i_q, rpm, self._classify(i_d, i_q, rpm))
 
     # -- ray machinery (motoring) -------------------------------------------------------------
-    def _ray_bounds(self, g: np.ndarray, rpm: float, n_I: int = 101) -> tuple[np.ndarray, np.ndarray]:
+    def _ray_bounds(self, g: np.ndarray, rpm: float, n_I: int = 101, n_bisect: int = 48) -> tuple[np.ndarray, np.ndarray]:
         """Feasible current interval [I_lo, I_hi] within [0, Imax] along each ray at angles g (rad) under the
         voltage limit (single interval assumed: the voltage limit is a convex, ellipse-like region). Rays with no
         feasible current get I_lo = inf."""
@@ -456,7 +456,7 @@ class PMMachine:
         V = lambda I: self.voltage(-I * s1, I * c1, rpm)
 
         def bisect(lo, hi, lo_feasible):
-            for _ in range(48):
+            for _ in range(n_bisect):
                 mid = 0.5 * (lo + hi)
                 ok = V(mid) <= Vm
                 go_lo = ok if lo_feasible else ~ok
@@ -658,50 +658,232 @@ def envelope(m: PMMachine, rpm=None, n: int = 50, rpm_max: float | None = None, 
     return Envelope(rpm, pts, nb, bounds, Pmax, nP, {"time_s": time.perf_counter() - t0})
 
 
+EFF_MAP_GRIDS = {"coarse": (20, 20), "fine": (50, 50)}     # speeds x torque levels (D135: coarse < 1 s, fine < 4 s)
+LOSS_NAMES = ("copper", "stator_teeth", "stator_yoke", "rotor_iron", "mechanical", "total")
+
+
 @dataclass
 class EfficiencyMap:
-    """Efficiency over the shaft torque-speed plane at minimum current (nan outside the envelope)."""
+    """Efficiency over the shaft torque-speed plane at minimum current (nan outside the envelope).
+
+    Two layouts. Envelope-following (the default, WP40 / D135): at each speed the torque levels are fractions of
+    that speed's largest shaft torque (``fraction``), from 0 to exactly the envelope, and the speeds start at
+    standstill, so the map fills the whole region under the torque-speed curve; ``torque`` is then a 2-D array of
+    the torque of every cell. Rectangular (``torque=`` levels given): ``torque`` is 1-D and cells above the
+    envelope are nan. :attr:`T_grid` gives the 2-D torque of the cells in both layouts. At zero torque or zero
+    speed the efficiency is 0 (no shaft power)."""
     rpm: np.ndarray                  # (n_s,)
-    torque: np.ndarray               # (n_T,) shaft torque requests (N m)
+    torque: np.ndarray               # (n_T, n_s) cell torques (envelope-following) or (n_T,) requested levels
     efficiency: np.ndarray           # (n_T, n_s)
     losses: dict                     # name -> (n_T, n_s) W
     I: np.ndarray                    # (n_T, n_s) A peak
     region: np.ndarray               # (n_T, n_s) str
     T_max: np.ndarray                # (n_s,) envelope shaft torque
     info: dict = field(default_factory=dict)
+    fraction: Optional[np.ndarray] = None      # (n_T,) fractions of T_max (envelope-following layout only)
+
+    @property
+    def T_grid(self) -> np.ndarray:
+        """Shaft torque of every cell, (n_T, n_s)."""
+        T = np.asarray(self.torque, float)
+        return T if T.ndim == 2 else np.broadcast_to(T[:, None], self.efficiency.shape)
 
     def peak(self) -> tuple[float, float, float]:
         """(efficiency, rpm, torque) of the best point on the map."""
         e = np.where(np.isfinite(self.efficiency), self.efficiency, -1.0)
         a, b = np.unravel_index(int(np.argmax(e)), e.shape)
-        return float(e[a, b]), float(self.rpm[b]), float(self.torque[a])
+        return float(e[a, b]), float(self.rpm[b]), float(self.T_grid[a, b])
 
 
-def efficiency_map(m: PMMachine, rpm=None, torque=None, n_speed: int = 30, n_torque: int = 30,
-                   rpm_max: float | None = None) -> EfficiencyMap:
-    """Efficiency at minimum current (MTPA, or flux weakening on the voltage limit) for shaft-torque requests over
-    a speed grid (default n_speed speeds up to rpm_max, excluding standstill) and a torque grid (default n_torque
-    levels up to the envelope's largest shaft torque); points above the envelope at a speed are nan."""
+def _map_shaft(m: PMMachine, i_d, i_q, rpm: float) -> tuple:
+    """Vectorised EM torque, shaft torque and losses (dict of arrays) at currents (A peak) and one speed."""
+    i_d, i_q = np.asarray(i_d, float), np.asarray(i_q, float)
+    Tem = np.asarray(m.torque(i_d, i_q), float)
+    if m.loss_model is None:
+        cu = 1.5 * m.Rs * (i_d ** 2 + i_q ** 2)
+        z = np.zeros_like(cu)
+        L = {"copper": cu, "stator_teeth": z, "stator_yoke": z, "rotor_iron": z, "mechanical": z, "total": cu}
+    else:
+        r = m.loss_model.evaluate(i_d, i_q, rpm)
+        L = {"copper": np.asarray(r.copper, float), "stator_teeth": np.asarray(r.stator_teeth, float),
+             "stator_yoke": np.asarray(r.stator_yoke, float), "rotor_iron": np.asarray(r.rotor_iron, float),
+             "mechanical": np.asarray(r.mechanical, float)}
+        L["total"] = L["copper"] + L["stator_teeth"] + L["stator_yoke"] + L["rotor_iron"] + L["mechanical"]
+    wm = float(rpm) * RPM_TO_RAD
+    drag = L["stator_teeth"] + L["stator_yoke"] + L["rotor_iron"] + L["mechanical"]
+    Ts = Tem - drag / wm if wm > 0 and m.loss_model is not None else Tem
+    return Tem, Ts, L
+
+
+def _boundary_crossings(T, Ts_c, I_c, d_c, q_c, arc_c):
+    """For each target shaft torque T, the smallest-current point where the torque along a sampled curve crosses
+    T between neighbouring samples (linear interpolation); nan where the curve does not reach T. Also returns
+    whether that crossing lies on a part of the curve that follows the current limit (``arc_c`` at both ends)."""
+    dT = Ts_c[None, :] - np.asarray(T, float)[:, None]
+    sgn = np.sign(dT)
+    with np.errstate(invalid="ignore"):
+        cross = (sgn[:, :-1] * sgn[:, 1:] <= 0) & np.isfinite(dT[:, :-1]) & np.isfinite(dT[:, 1:]) \
+            & (dT[:, :-1] != dT[:, 1:])
+        t = np.clip(dT[:, :-1] / np.where(cross, dT[:, :-1] - dT[:, 1:], 1.0), 0.0, 1.0)
+    lerp = lambda A: A[None, :-1] + t * (A[None, 1:] - A[None, :-1])
+    Ic = np.where(cross, lerp(I_c), np.inf)
+    k = np.argmin(Ic, axis=1)
+    rows = np.arange(len(T))
+    ok = np.isfinite(Ic[rows, k])
+    arc = arc_c[:-1] & arc_c[1:]
+    return (np.where(ok, lerp(d_c)[rows, k], np.nan), np.where(ok, lerp(q_c)[rows, k], np.nan),
+            ok & arc[k])
+
+
+def _polish_on_limits(m: PMMachine, i_d, i_q, T, rpm: float, on_arc, iters: int = 10):
+    """Newton from boundary crossings to the exact minimum-current points, vectorised: on the voltage limit
+    (shaft torque = T and |v| = Vmax) or, for crossings on the current-limit arc, along the arc (shaft torque = T
+    at I = Imax). The Jacobian uses the EM torque (the drag torque changes slowly); the residual uses the shaft
+    torque. Points that do not converge become nan (the caller falls back to the exact search)."""
+    i_d, i_q = np.array(i_d, float), np.array(i_q, float)
+    T = np.asarray(T, float)
+    ok = np.isfinite(i_d)
+    if not ok.any():
+        return i_d, i_q
+    Im, Vm, h = m.Imax, m.Vmax, 1e-5 * m.Imax
+    lo_d, hi_d, hi_q = float(m.fm.id_A[0]), min(float(m.fm.id_A[-1]), 0.0), float(m.fm.iq_A[-1])
+    scale = 1e-3 * float(np.max(np.abs(T[ok]))) if ok.any() else 1.0
+    tol = lambda t: 1e-7 * np.maximum(np.abs(t), scale) + 1e-9
+    arc = ok & np.asarray(on_arc, bool)
+    vol = ok & ~arc
+    if vol.any():
+        d, q, t = i_d[vol], i_q[vol], T[vol]
+        done = np.zeros(len(d), bool)
+        for _ in range(iters):
+            f1 = _map_shaft(m, d, q, rpm)[1] - t
+            f2 = m.voltage(d, q, rpm) / Vm - 1.0
+            done = (np.abs(f1) <= tol(t)) & (np.abs(f2) < 1e-9)
+            if done.all():
+                break
+            T0 = m.torque(d, q)
+            a = (m.torque(d + h, q) - T0) / h
+            b = (m.torque(d, q + h) - T0) / h
+            c = (m.voltage(d + h, q, rpm) / Vm - 1.0 - f2) / h
+            e = (m.voltage(d, q + h, rpm) / Vm - 1.0 - f2) / h
+            det = a * e - b * c
+            with np.errstate(divide="ignore", invalid="ignore"):
+                sd = np.where(det != 0, (f1 * e - f2 * b) / det, 0.0)
+                sq = np.where(det != 0, (a * f2 - c * f1) / det, 0.0)
+            d = np.where(done, d, np.clip(d - sd, lo_d, hi_d))
+            q = np.where(done, q, np.clip(q - sq, 0.0, hi_q))
+        good = done & (np.hypot(d, q) <= Im * (1 + 1e-9))
+        i_d[vol], i_q[vol] = np.where(good, d, np.nan), np.where(good, q, np.nan)
+    if arc.any():
+        gr = np.arctan2(-i_d[arc], i_q[arc])
+        t = T[arc]
+        done = np.zeros(len(gr), bool)
+        hg = 1e-6
+        for _ in range(iters):
+            d, q = -Im * np.sin(gr), Im * np.cos(gr)
+            f = _map_shaft(m, d, q, rpm)[1] - t
+            done = np.abs(f) <= tol(t)
+            if done.all():
+                break
+            dT = (m.torque(-Im * np.sin(gr + hg), Im * np.cos(gr + hg)) - m.torque(d, q)) / hg
+            with np.errstate(divide="ignore", invalid="ignore"):
+                gr = np.where(done | (dT == 0), gr, gr - f / dT)
+        d, q = -Im * np.sin(gr), Im * np.cos(gr)
+        good = done & (m.voltage(d, q, rpm) <= Vm * (1 + 1e-9))
+        i_d[arc], i_q[arc] = np.where(good, d, np.nan), np.where(good, q, np.nan)
+    return i_d, i_q
+
+
+def _voltage_boundary(m: PMMachine, rpm: float, n_g: int = 181) -> tuple:
+    """The voltage-limit boundary at a speed as one closed curve of current samples (upper branch clipped at
+    Imax, by falling angle, then the lower branch), with a flag for the samples on the current limit."""
+    g = np.radians(np.linspace(0.0, 90.0, n_g))
+    I_lo, I_hi = m._ray_bounds(g, rpm, n_I=61, n_bisect=30)
+    up = np.isfinite(I_hi) & (I_hi >= 0)
+    lo = np.isfinite(I_lo) & (I_lo > 0)
+    Ib = np.concatenate([np.minimum(I_hi, m.Imax)[up][::-1], I_lo[lo]])
+    gb = np.concatenate([g[up][::-1], g[lo]])
+    arc = np.concatenate([I_hi[up][::-1] >= m.Imax, np.zeros(int(lo.sum()), bool)])
+    return Ib, gb, arc, int(up.sum())
+
+
+def _max_torque_on_boundary(m: PMMachine, rpm: float, Ib, gb, arc, n_up) -> Optional[OperatingPoint]:
+    """Largest EM torque at the speed from the sampled upper boundary, refined as in ``max_torque`` (bounded
+    search over the angle with the exact largest current per angle)."""
+    if n_up == 0:
+        return None
+    Iu, gu = Ib[:n_up], gb[:n_up]
+    Tg = np.asarray(m.torque(-Iu * np.sin(gu), Iu * np.cos(gu)), float)
+    k = int(np.argmax(Tg))
+    if not np.isfinite(Tg[k]) or Tg[k] <= 0:
+        return None
+
+    def T_of(gr: float) -> float:
+        I = m._ray_current(gr, rpm)
+        return float(m.torque(-I * math.sin(gr), I * math.cos(gr))) if I > 0 else -np.inf
+
+    lo, hi = sorted((float(gu[max(k - 1, 0)]), float(gu[min(k + 1, n_up - 1)])))
+    with np.errstate(invalid="ignore"):
+        r = minimize_scalar(lambda gr: -T_of(gr), bounds=(lo, hi), method="bounded", options={"xatol": 1e-10})
+    gr = float(r.x) if -r.fun >= Tg[k] else float(gu[k])
+    I = m._ray_current(gr, rpm)
+    i_d, i_q = -I * math.sin(gr), I * math.cos(gr)
+    return m.point(i_d, i_q, rpm, m._classify(i_d, i_q, rpm))
+
+
+def _map_column(m: PMMachine, rpm: float, T, boundary=None) -> tuple:
+    """Minimum-current currents (id, iq) and region labels for shaft torques T at one speed (motoring, T >= 0),
+    vectorised (WP40): on the control-law path where the voltage allows (interpolated on the cached law table, a
+    few Newton steps along the angle), else where the torque curve meets the voltage limit (crossings of the
+    closed voltage-limit boundary, then Newton on torque and voltage). Unresolved cells are nan."""
+    T = np.asarray(T, float)
+    n = len(T)
+    i_d, i_q = np.full(n, np.nan), np.full(n, np.nan)
+    reg = np.full(n, "", dtype=object)
+    tab = m.mtpa_table()
+    _, Ts_l, _ = _map_shaft(m, tab["id"], tab["iq"], rpm)
+    Ts_m = np.maximum.accumulate(Ts_l)
+    I_l = np.interp(T, Ts_m, tab["I"], left=np.nan, right=np.nan)
+    I_l = np.where(T <= Ts_m[0], 0.0, I_l)
+    gam = np.interp(np.nan_to_num(I_l), tab["I"], np.radians(tab["gamma_deg"]))
+    slope = np.interp(np.nan_to_num(I_l), tab["I"], np.gradient(Ts_m, tab["I"]))
+    for _ in range(3):
+        fin = np.isfinite(I_l) & (I_l > 0)
+        if not fin.any():
+            break
+        _, Ts_p, _ = _map_shaft(m, -I_l[fin] * np.sin(gam[fin]), I_l[fin] * np.cos(gam[fin]), rpm)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            I_l[fin] = np.clip(I_l[fin] + (T[fin] - Ts_p) / np.where(slope[fin] > 0, slope[fin], np.inf), 0.0, m.Imax)
+    d_l, q_l = -I_l * np.sin(gam), I_l * np.cos(gam)
+    fin = np.isfinite(I_l)
+    V = np.full(n, np.inf)
+    if fin.any():
+        V[fin] = m.voltage(d_l[fin], q_l[fin], rpm)
+    use = fin & (V <= m.Vmax * (1 + 1e-9))
+    i_d[use], i_q[use], reg[use] = d_l[use], q_l[use], m.law_label
+    rest = np.flatnonzero(~use)
+    if len(rest) and rpm > 0:
+        if boundary is None:
+            boundary = _voltage_boundary(m, rpm)
+        Ib, gb, arc, _ = boundary
+        if len(Ib) > 1:
+            db, qb = -Ib * np.sin(gb), Ib * np.cos(gb)
+            _, Ts_b, _ = _map_shaft(m, db, qb, rpm)
+            dc, qc, on_arc = _boundary_crossings(T[rest], Ts_b, Ib, db, qb, arc)
+            dc, qc = _polish_on_limits(m, dc, qc, T[rest], rpm, on_arc)
+            ok = np.isfinite(dc)
+            i_d[rest[ok]], i_q[rest[ok]], reg[rest[ok]] = dc[ok], qc[ok], "FW"
+    return i_d, i_q, reg
+
+
+def _efficiency_map_exact(m, rpm, torque, Tmax, t0) -> EfficiencyMap:
+    """The v1 map: one minimum-current search per cell (reference for the WP40 accuracy gate)."""
     import time
 
-    t0 = time.perf_counter()
-    if rpm is None:
-        if rpm_max is None:
-            raise ValueError("Give the speeds or rpm_max.")
-        rpm = np.linspace(rpm_max / n_speed, rpm_max, n_speed)
-    rpm = np.asarray(rpm, float)
-    env = [m.max_torque(float(r)) for r in rpm]
-    Tmax = np.array([p.T_shaft if p is not None else 0.0 for p in env])
-    if torque is None:
-        top = float(np.max(Tmax))
-        torque = np.linspace(top / n_torque, top, n_torque)
-    torque = np.asarray(torque, float)
     shape = (len(torque), len(rpm))
     eff = np.full(shape, np.nan)
     Iarr = np.full(shape, np.nan)
     reg = np.full(shape, "", dtype=object)
-    names = ("copper", "stator_teeth", "stator_yoke", "rotor_iron", "mechanical", "total")
-    loss = {k: np.full(shape, np.nan) for k in names}
+    loss = {k: np.full(shape, np.nan) for k in LOSS_NAMES}
     n_fail = 0
     for b, r in enumerate(rpm):
         for a, T in enumerate(torque):
@@ -714,7 +896,99 @@ def efficiency_map(m: PMMachine, rpm=None, torque=None, n_speed: int = 30, n_tor
             eff[a, b] = op.efficiency
             Iarr[a, b] = op.I
             reg[a, b] = op.region
-            for k in names:
+            for k in LOSS_NAMES:
                 loss[k][a, b] = op.losses[k]
     return EfficiencyMap(rpm, torque, eff, loss, Iarr, reg, Tmax,
-                         {"time_s": time.perf_counter() - t0, "unsolved_inside_envelope": n_fail})
+                         {"time_s": time.perf_counter() - t0, "unsolved_inside_envelope": n_fail,
+                          "method": "exact", "fallbacks": 0})
+
+
+def efficiency_map(m: PMMachine, rpm=None, torque=None, n_speed: int = 30, n_torque: int = 30,
+                   rpm_max: float | None = None, method: str = "fast") -> EfficiencyMap:
+    """Efficiency at minimum current (control law, or flux weakening on the voltage limit) over the shaft
+    torque-speed plane.
+
+    Default (WP40, D135): ``n_speed`` speeds from standstill to ``rpm_max`` (n_speed + 1 columns) and at each speed
+    ``n_torque`` torque levels from 0 to exactly that speed's envelope torque (n_torque + 1 rows), so the map fills
+    the region under the torque-speed curve. Give ``rpm`` to choose the speeds, ``torque`` (1-D, N m) for fixed
+    levels at every speed (cells above the envelope nan). ``method="fast"`` (default) solves each speed's cells
+    together (control-law table and voltage-limit boundary, vectorised; any cell it cannot resolve falls back to the
+    exact search); ``method="exact"`` runs the v1 one-search-per-cell algorithm."""
+    import time
+
+    if method not in ("fast", "exact"):
+        raise ValueError("method must be 'fast' or 'exact'")
+    t0 = time.perf_counter()
+    if rpm is None:
+        if rpm_max is None:
+            raise ValueError("Give the speeds or rpm_max.")
+        rpm = np.linspace(0.0, rpm_max, n_speed + 1) if method == "fast" else \
+            np.linspace(rpm_max / n_speed, rpm_max, n_speed)
+    rpm = np.asarray(rpm, float)
+    bounds = {}
+    env = []
+    for r in rpm:
+        r = float(r)
+        if method == "exact" or m.control_law == "id0" or r <= 0:
+            env.append(m.max_torque(r))
+            continue
+        _, i_d0, i_q0, _ = m.law(m.Imax)
+        if float(m.voltage(i_d0, i_q0, r)) <= m.Vmax:      # as max_torque: the control-law point at Imax
+            env.append(m.point(i_d0, i_q0, r, m.law_label))
+            continue
+        bounds[r] = _voltage_boundary(m, r)
+        env.append(_max_torque_on_boundary(m, r, *bounds[r]))
+    Tmax = np.array([p.T_shaft if p is not None else 0.0 for p in env])
+    if method == "exact":
+        if torque is None:
+            top = float(np.max(Tmax))
+            torque = np.linspace(top / n_torque, top, n_torque)
+        return _efficiency_map_exact(m, rpm, np.asarray(torque, float), Tmax, t0)
+    following = torque is None
+    frac = np.linspace(0.0, 1.0, n_torque + 1) if following else None
+    T2 = (frac[:, None] * Tmax[None, :]) if following else np.broadcast_to(np.asarray(torque, float)[:, None],
+                                                                          (len(torque), len(rpm))).copy()
+    shape = T2.shape
+    eff = np.full(shape, np.nan)
+    Iarr = np.full(shape, np.nan)
+    reg = np.full(shape, "", dtype=object)
+    loss = {k: np.full(shape, np.nan) for k in LOSS_NAMES}
+    n_fb = n_fail = 0
+    for b, r in enumerate(rpm):
+        r = float(r)
+        inside = T2[:, b] <= Tmax[b] * (1 + 1e-9)
+        top = following and env[b] is not None
+        rows = np.flatnonzero(inside)
+        if top:
+            rows = rows[:-1]                                  # the envelope point itself is known exactly
+        d_, q_, g_ = _map_column(m, r, T2[rows, b], bounds.get(r))
+        miss = ~np.isfinite(d_)
+        for k in np.flatnonzero(miss):                        # rare: the exact search for what the fast one missed
+            n_fb += 1
+            op = m.torque_request(float(T2[rows[k], b]), r)
+            if op is None:
+                n_fail += 1
+                continue
+            d_[k], q_[k], g_[k] = op.i_d, op.i_q, op.region
+        if top:
+            p = env[b]
+            rows = np.append(rows, shape[0] - 1)
+            d_, q_, g_ = np.append(d_, p.i_d), np.append(q_, p.i_q), np.append(g_, p.region)
+        ok = np.isfinite(d_)
+        rows, d_, q_, g_ = rows[ok], d_[ok], q_[ok], g_[ok]
+        if not len(rows):
+            continue
+        Tem, Ts, L = _map_shaft(m, d_, q_, r)
+        vd, vq = m.voltage_dq(d_, q_, r)
+        Pin = 1.5 * (np.asarray(vd) * d_ + np.asarray(vq) * q_)
+        Psh = Ts * r * RPM_TO_RAD
+        with np.errstate(divide="ignore", invalid="ignore"):
+            e = np.where((Psh > 0) & (Pin > 0), Psh / Pin, 0.0)
+        eff[rows, b] = e
+        Iarr[rows, b] = np.hypot(d_, q_)
+        reg[rows, b] = g_
+        for k in LOSS_NAMES:
+            loss[k][rows, b] = L[k]
+    return EfficiencyMap(rpm, T2 if following else np.asarray(torque, float), eff, loss, Iarr, reg, Tmax,
+                         {"time_s": time.perf_counter() - t0, "unsolved_inside_envelope": n_fail,
+                          "method": "fast", "fallbacks": n_fb}, frac)

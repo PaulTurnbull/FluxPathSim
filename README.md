@@ -57,9 +57,16 @@ a surface-magnet run about 2 s.
 
 ## Getting started
 
+**With Python** (Windows, macOS or Linux, Python 3.11-3.14), from PyPI:
+
+```
+pip install "fluxpathsim[gui]"
+fluxpathsim                           # the window; fluxpathsim --self-test checks the installation
+```
+
 **Windows executable (no Python needed).** Download `FluxPathSim-<version>-win64.zip` from the Releases page, unzip it
-and double-click `FluxPathSim.exe`. Windows may warn that the program is not signed: click *More info > Run anyway*.
-`FluxPathSim-console.exe --self-test` checks the installation.
+and double-click `FluxPathSim.exe`. `FluxPathSim-console.exe --self-test` checks the installation. See *Installing
+and verifying* below for checking the download and the Windows warning.
 
 **From source** (Windows, macOS or Linux, Python 3.11-3.14):
 
@@ -82,6 +89,35 @@ d = api.load("benchmarks/ref_i_oilpump.ipm.json")
 res = api.run(d, api.RunOptions(efficiency_map=True))   # flux maps, envelope, losses, design checks
 report.to_pdf(res, "ref_i.pdf")                          # also report.to_json / report.to_csv
 ```
+
+## Installing and verifying
+
+A program downloaded from the internet is a possible route for malware, so FluxPathSim's releases are made so that
+you can check where they came from:
+
+- **Built from the public source, on GitHub's machines.** Every release file (the Windows zip, the Python wheel and
+  the source archive) is built by the `release` workflow in `.github/workflows` from a version tag of this
+  repository, not on anyone's personal computer.
+- **Signed build provenance.** Each file has an attestation, signed through GitHub and the public Sigstore log, that
+  names the repository, the commit and the workflow that built it. Check a download with the
+  [GitHub CLI](https://cli.github.com):
+
+  ```
+  gh attestation verify FluxPathSim-1.1.1-win64.zip -R <owner>/FluxPathSim
+  ```
+
+  (`<owner>` as in this repository's address). A file that was altered after the build fails this check.
+- **Checksums.** `SHA256SUMS.txt` on the release page lists the SHA-256 of every file; on Windows,
+  `Get-FileHash FluxPathSim-1.1.1-win64.zip` in PowerShell shows the file's.
+- **PyPI.** `pip install "fluxpathsim[gui]"` installs the same release as Python source, published from the same
+  workflow by PyPI's trusted publishing (no password or token stored anywhere), with PyPI's own attestations.
+
+**The Windows warning.** The executable is not yet code-signed, so Windows SmartScreen shows *Windows protected your
+PC* on the first run (*More info > Run anyway*). Signing alone would not remove the warning for a new program: since
+2024 every new file has to build reputation with Microsoft, whatever the certificate. A Microsoft Store version,
+which Microsoft signs, is planned; until then the checks above, or installing with `pip`, are the way to be sure of
+what you run. Organisations that do not allow downloaded executables can use the `pip` route or build from source
+(`docs/BUILD.md`).
 
 ## Documentation
 

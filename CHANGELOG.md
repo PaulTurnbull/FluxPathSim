@@ -2,11 +2,32 @@
 
 Version numbers follow `MAJOR.MINOR.PATCH`. D-numbers refer to `DECISIONS.md`.
 
-## Unreleased
+## 1.1.1 — 2026-12 (reviewer fixes)
 
+Fixes from the feedback of the 1.1.0 reviewers.
+
+- **Efficiency and loss maps** (D135): the colour now fills the whole region under the torque-speed curve (the
+  torque levels follow each speed's envelope and the speeds start at standstill; below 50 % efficiency, towards zero
+  torque or speed, is shown in grey). A new solver treats each speed's points together: a coarse 20 x 20 map takes
+  under a second (was about 20 s for 30 x 30), a fine 50 x 50 map a few seconds, with efficiency within 0.04
+  points of the previous point-by-point search. The maps are computed by default (*Efficiency and loss maps* in
+  the run settings, with *Coarse* / *Fine*); the design's *Speed points on envelope* sets the torque-speed curve
+  only.
+- **MEC network view**: a branch that crosses the edge of the modelled sector is drawn as two pieces ending at the
+  sector edges, instead of a line through the region that is not modelled.
+- **Input rows** (D136): fields and units stay in the same place on every tab (one label width and one field
+  width for all tabs), rows are shaded alternately, and the row being edited is highlighted with a bold label that
+  never wraps to a second line.
+- **Start-up splash**: a window with the name, version and a status line appears as soon as the program starts
+  (the Windows executable shows an image even before Python starts); `--startup-timing` writes the time of each
+  start-up stage to `startup_timing.txt` in the settings folder.
+- **Verifiable releases** (D137): releases are built by GitHub Actions from the tagged source, with SHA-256
+  checksums and signed build-provenance attestations, and published to PyPI (`pip install "fluxpathsim[gui]"`).
+  See the README, *Installing and verifying*.
 - Design check on the rotor surface speed at maximum speed (D133): a warning above 100 m/s (fillets in the magnet
   slots and a structural FEA recommended against fatigue) and above 120 m/s (risk of structural failure, structural
   FEA required). A rule of thumb until a stress model is added.
+- Golden-guard tolerance for search-located envelope currents and efficiencies (D134, from a CI run on Python 3.11).
 
 ## 1.1.0 — 2026-11 (reviewer preview)
 

@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "FluxPathSim: a nonlinear magnetic equivalent circuit design aid for permanent magnet synchronous motors"
-version: 1.1.0
+version: 1.1.1
 date-released: 2026-11-21
 license: Apache-2.0
 url: "https://fluxpathsim.com"

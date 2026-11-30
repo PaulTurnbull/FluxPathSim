@@ -45,7 +45,7 @@ def test_names_and_website():
     import fluxpathsim
     from fluxpathsim_gui import about
     assert about.APP_TITLE == "FluxPathSim" and about.WEBSITE == "https://fluxpathsim.com"
-    assert "fluxpathsim.com" in about.version_text() and fluxpathsim.__version__ == "1.1.0"
+    assert "fluxpathsim.com" in about.version_text() and fluxpathsim.__version__ == "1.1.1"
     py = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
     assert py["name"] == "fluxpathsim" and py["urls"]["Homepage"] == "https://fluxpathsim.com"
     assert py["gui-scripts"]["fluxpathsim"] == "fluxpathsim_gui.launcher:main"

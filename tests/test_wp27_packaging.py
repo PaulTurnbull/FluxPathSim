@@ -91,7 +91,7 @@ class _Recorder:
 
 
 def _run_spec(tmp_path, monkeypatch, onefile: bool, platform: str = "win32"):
-    classes = {n: type(n, (_Recorder,), {}) for n in ("Analysis", "PYZ", "EXE", "COLLECT", "BUNDLE")}
+    classes = {n: type(n, (_Recorder,), {}) for n in ("Analysis", "PYZ", "EXE", "COLLECT", "BUNDLE", "Splash")}
     _Recorder.calls = []
     hooks = types.ModuleType("PyInstaller.utils.hooks")
     hooks.collect_submodules = lambda pkg: [f"{pkg}.fake_submodule"]
@@ -118,7 +118,9 @@ def test_spec_is_valid_python():
 def test_spec_folder_build(tmp_path, monkeypatch):
     g, calls = _run_spec(tmp_path, monkeypatch, onefile=False)
     kinds = [c[0] for c in calls]
-    assert kinds == ["Analysis", "PYZ", "EXE", "EXE", "COLLECT"]
+    assert kinds == ["Analysis", "PYZ", "Splash", "EXE", "EXE", "COLLECT"]          # bootloader splash (WP43)
+    sp = calls[2]
+    assert Path(sp[1][0]).name == "splash.png" and Path(sp[1][0]).is_file() and sp[2]["always_on_top"]
     an = calls[0]
     assert Path(an[1][0][0]).name == "fluxpathsim_main.py" and Path(an[1][0][0]).is_file()
     assert an[2]["pathex"] == [str(ROOT)]
@@ -126,8 +128,9 @@ def test_spec_folder_build(tmp_path, monkeypatch):
     assert [(e[2]["name"], e[2]["console"]) for e in exes] == [("FluxPathSim", False), ("FluxPathSim-console", True)]
     assert all(e[2]["exclude_binaries"] and e[2]["upx"] is False for e in exes)
     assert all(Path(e[2]["icon"]).is_file() for e in exes)
+    assert exes[0][1][2] is g["splash"] and g["splash"] not in exes[1][1]           # the windowed program only
     coll = calls[-1]
-    assert coll[2]["name"] == "FluxPathSim" and len(coll[1]) == 4      # two exes, binaries, datas
+    assert coll[2]["name"] == "FluxPathSim" and len(coll[1]) == 5      # two exes, binaries, datas, splash files
     # extras next to the executables
     out = tmp_path / "dist" / "FluxPathSim"
     for f in ("Documentation/USER_GUIDE.md", "Documentation/THEORY_MANUAL.md", "Documentation/INSTALL.md",
@@ -144,9 +147,16 @@ def test_spec_folder_build(tmp_path, monkeypatch):
 
 def test_spec_onefile_build(tmp_path, monkeypatch):
     g, calls = _run_spec(tmp_path, monkeypatch, onefile=True)
-    assert [c[0] for c in calls] == ["Analysis", "PYZ", "EXE"]
+    assert [c[0] for c in calls] == ["Analysis", "PYZ", "Splash", "EXE"]
     exe = calls[-1]
-    assert exe[2]["name"] == "FluxPathSim" and exe[2]["console"] is False and len(exe[1]) == 5   # binaries + datas inside
+    assert exe[2]["name"] == "FluxPathSim" and exe[2]["console"] is False and len(exe[1]) == 7   # + splash, its files
+
+
+def test_spec_without_splash(tmp_path, monkeypatch):
+    """FLUXPATHSIM_NO_SPLASH=1 builds without the bootloader image (as before WP43)."""
+    monkeypatch.setenv("FLUXPATHSIM_NO_SPLASH", "1")
+    g, calls = _run_spec(tmp_path, monkeypatch, onefile=False)
+    assert [c[0] for c in calls] == ["Analysis", "PYZ", "EXE", "EXE", "COLLECT"] and len(calls[-1][1]) == 4
 
 
 def test_spec_macos_bundle(tmp_path, monkeypatch):

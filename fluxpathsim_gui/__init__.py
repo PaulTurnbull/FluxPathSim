@@ -10,10 +10,22 @@ WP21 (this layer) is the Qt-free view-model: everything the window shows and doe
 * :mod:`fluxpathsim_gui.viewmodel` — :class:`MainViewModel`, the main window's state and actions, with events.
 
 WP22-WP24 add the PySide6 window on top (``pip install -e .[gui]``).
+
+The names below are imported on first use (WP43): importing the package, as the launcher does, loads nothing heavy,
+so the start-up splash appears before the engine and Matplotlib are imported.
 """
 
-from .document import DesignDocument, DocumentError
-from .run import RunSettings, RunState
-from .viewmodel import MainViewModel
-
 __all__ = ["MainViewModel", "DesignDocument", "DocumentError", "RunSettings", "RunState"]
+_HOME = {"MainViewModel": "viewmodel", "DesignDocument": "document", "DocumentError": "document",
+         "RunSettings": "run", "RunState": "run"}
+
+
+def __getattr__(name):
+    if name in _HOME:
+        import importlib
+        return getattr(importlib.import_module(f"{__name__}.{_HOME[name]}"), name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__():
+    return sorted(list(globals()) + __all__)

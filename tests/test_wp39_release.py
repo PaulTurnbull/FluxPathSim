@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_version_is_one_place():
-    assert __version__ == "1.1.0"
+    assert __version__ == "1.1.1"
     py = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
     assert py["version"] == __version__ and py["license"] == {"text": "Apache-2.0"}
     cff = (ROOT / "CITATION.cff").read_text()
