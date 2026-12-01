@@ -11,7 +11,10 @@ yaml = pytest.importorskip("yaml", reason="PyYAML (in the dev extra) reads the w
 from tools import release_notes as RN
 
 ROOT = Path(__file__).resolve().parents[1]
-WF = ROOT / "packaging" / "github" / "workflows" / "release.yml"
+# the development copy keeps it under packaging/github; the public repository has it in .github (the export renames)
+WF = next((p for p in (ROOT / "packaging" / "github" / "workflows" / "release.yml",
+                       ROOT / ".github" / "workflows" / "release.yml") if p.is_file()),
+          ROOT / ".github" / "workflows" / "release.yml")
 
 
 @pytest.fixture(scope="module")
