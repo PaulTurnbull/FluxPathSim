@@ -15,15 +15,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-VERIFY = """
-### Verifying the download
-
-These files were built by GitHub Actions from the tagged source of this repository, not on a personal computer.
+ATTESTED = """
 Each has a signed build-provenance attestation; with the GitHub CLI:
 
     gh attestation verify FluxPathSim-{version}-win64.zip -R {repo}
 
-or compare the file's SHA-256 with `SHA256SUMS.txt` (PowerShell: `Get-FileHash FluxPathSim-{version}-win64.zip`).
+or compare"""
+NOT_ATTESTED = """
+Compare"""
+VERIFY = """
+### Verifying the download
+
+These files were built by GitHub Actions from the tagged source of this repository, not on a personal computer.
+{attest} the file's SHA-256 with `SHA256SUMS.txt` (PowerShell: `Get-FileHash FluxPathSim-{version}-win64.zip`).
 The executable is not yet code-signed, so Windows SmartScreen may still warn on the first run (*More info > Run
 anyway*); see the README, "Installing and verifying". `pip install "fluxpathsim[gui]=={version}"` installs the same
 release from PyPI.
@@ -48,9 +52,11 @@ def changelog_section(version: str, root: Path = ROOT) -> str:
     return m.group(1).strip() + "\n"
 
 
-def notes(tag: str, repo: str = "OWNER/FluxPathSim", root: Path = ROOT) -> str:
+def notes(tag: str, repo: str = "OWNER/FluxPathSim", root: Path = ROOT, attested: bool = True) -> str:
+    """Release notes; ``attested`` False while the repository is private (no attestations, D137)."""
     v = tag_version(tag)
-    return changelog_section(v, root) + VERIFY.format(version=v, repo=repo)
+    attest = (ATTESTED if attested else NOT_ATTESTED).format(version=v, repo=repo).strip("\n")
+    return changelog_section(v, root) + VERIFY.format(version=v, repo=repo, attest=attest)
 
 
 def main(argv=None) -> int:
@@ -58,6 +64,8 @@ def main(argv=None) -> int:
     ap.add_argument("--tag")
     ap.add_argument("--check-tag")
     ap.add_argument("--repo", default=None, help="owner/name (default: $GITHUB_REPOSITORY)")
+    ap.add_argument("--attested", choices=("yes", "no"), default="yes",
+                    help="whether the files have attestations (no while the repository is private)")
     a = ap.parse_args(argv)
     if a.check_tag:
         v, pv = tag_version(a.check_tag), package_version()
@@ -70,7 +78,7 @@ def main(argv=None) -> int:
     if a.tag:
         import os
         repo = a.repo or os.environ.get("GITHUB_REPOSITORY", "OWNER/FluxPathSim")
-        sys.stdout.write(notes(a.tag, repo))
+        sys.stdout.write(notes(a.tag, repo, attested=a.attested == "yes"))
         return 0
     ap.print_help()
     return 2

@@ -1,23 +1,29 @@
 # Release build on GitHub's machines (WP44, D137; reviewer issue 6, distribution stage 1).
 #
 # On a version tag (v1.1.1, ...): runs the tests, builds the Python wheel and source archive and the Windows
-# executable (the same spec as BUILD_EXE.bat, self-tested), writes SHA256SUMS.txt, records signed build-provenance
-# attestations for every file (anyone can check a download with `gh attestation verify FILE -R OWNER/FluxPathSim`)
-# and creates a DRAFT GitHub release for Paul to read and publish. The PyPI upload waits for Paul's approval of the
-# "pypi" environment and uses trusted publishing (no stored password or token). Releases are therefore built from
-# the public source in a clean machine, never on a personal PC.
+# executable (the same spec as BUILD_EXE.bat, self-tested), writes SHA256SUMS.txt and creates a DRAFT GitHub
+# release for Paul to read. While the repository is public it also records signed build-provenance attestations
+# for every file (anyone can check a download with `gh attestation verify FILE -R OWNER/FluxPathSim`); GitHub offers
+# them to private repositories only on Enterprise plans, so the step is skipped while the repository is private.
+# When Paul presses Publish on the draft, the "release: published" event uploads the release's wheel and source
+# archive to PyPI by trusted publishing (no stored password or token): publishing the draft is the approval, on any
+# GitHub plan (environment protection rules need a public repository). Releases are built in a clean machine from
+# the repository's source, never on a personal PC.
 #
-# Run by hand (Actions > release > Run workflow) it builds and attests the files as a test, without a release.
+# Run by hand (Actions > release > Run workflow) it builds the files as a test, without a release.
 name: release
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+  release:
+    types: [published]         # Paul pressed Publish on the draft: upload to PyPI
 permissions:
   contents: read
 
 jobs:
   check:
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -95,7 +101,8 @@ jobs:
           cd out
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
-      - name: Build-provenance attestations
+      - name: Build-provenance attestations (public repository only)
+        if: github.event.repository.private == false
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
@@ -107,22 +114,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python tools/release_notes.py --tag "${{ github.ref_name }}" > notes.md
+          python tools/release_notes.py --tag "${{ github.ref_name }}" \
+            --attested "${{ github.event.repository.private && 'no' || 'yes' }}" > notes.md
           gh release create "${{ github.ref_name }}" out/* --draft --verify-tag \
             --title "FluxPathSim ${GITHUB_REF_NAME#v}" --notes-file notes.md
 
   pypi:
-    needs: release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     environment:
-      name: pypi               # repository setting: Paul is the required reviewer, so nothing publishes without him
+      name: pypi               # must match the trusted publisher on PyPI
       url: https://pypi.org/p/fluxpathsim
     permissions:
+      contents: read           # read the release's files
       id-token: write          # trusted publishing: PyPI checks this workflow's identity, no token is stored
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: python-dist
-          path: dist
+      - name: The published release's wheel and source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${{ github.event.release.tag_name }}" -R "${{ github.repository }}" \
+            -p "*.whl" -p "*.tar.gz" -D dist
+          ls -l dist
       - uses: pypa/gh-action-pypi-publish@release/v1

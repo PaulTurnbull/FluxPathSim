@@ -22,8 +22,9 @@ Fixes from the feedback of the 1.1.0 reviewers.
   (the Windows executable shows an image even before Python starts); `--startup-timing` writes the time of each
   start-up stage to `startup_timing.txt` in the settings folder.
 - **Verifiable releases** (D137): releases are built by GitHub Actions from the tagged source, with SHA-256
-  checksums and signed build-provenance attestations, and published to PyPI (`pip install "fluxpathsim[gui]"`).
-  See the README, *Installing and verifying*.
+  checksums (and signed build-provenance attestations once the repository is public), and published to PyPI
+  (`pip install "fluxpathsim[gui]"`) when the draft release is published. See the README, *Installing and
+  verifying*.
 - Design check on the rotor surface speed at maximum speed (D133): a warning above 100 m/s (fillets in the magnet
   slots and a structural FEA recommended against fatigue) and above 120 m/s (risk of structural failure, structural
   FEA required). A rule of thumb until a stress model is added.

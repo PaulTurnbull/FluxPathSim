@@ -17,8 +17,10 @@ download come from the public source on a clean machine and can be checked (READ
    - Environment name: `pypi`
 
    No password or token is stored anywhere: PyPI checks the identity of that workflow when it uploads.
-3. **Approval on GitHub.** In the repository: *Settings > Environments > New environment* `pypi`, tick *Required
-   reviewers* and add yourself. Nothing is uploaded to PyPI until you approve it in the run.
+3. **The `pypi` environment on GitHub.** In the repository: *Settings > Environments > New environment* `pypi`. It
+   needs no rules: its name only has to match the trusted publisher on PyPI. Your approval is pressing **Publish**
+   on the draft release (step 4 below); nothing goes to PyPI before that. (*Required reviewers* only appears for
+   public repositories on GitHub's Free, Pro and Team plans, so it is not used.)
 4. **Actions permissions.** *Settings > Actions > General*: allow GitHub Actions, and under *Workflow permissions*
    keep *Read repository contents* (the release job asks for what it needs).
 
@@ -32,11 +34,18 @@ download come from the public source on a clean machine and can be checked (READ
    Choose a tag*, type `v1.1.1`, *Create new tag on publish*, but then cancel the draft: the workflow makes its own.
 3. **Watch the run** (*Actions > release*). It checks that the tag matches the version, runs the tests, builds the
    wheel, the source archive and the Windows executable (self-tested), writes `SHA256SUMS.txt`, records the
-   attestations, and creates a **draft** release with the notes from the CHANGELOG. About 15-20 minutes.
-4. **Check the draft** (*Releases*): the files, the notes; optionally download the zip and run
-   `gh attestation verify FluxPathSim-<version>-win64.zip -R <owner>/FluxPathSim`. Press **Publish release**.
-5. **Approve PyPI.** The run's `pypi` job waits for you (*Review deployments > Approve*). Then
-   `pip install "fluxpathsim[gui]==<version>"` works everywhere.
+   attestations (only while the repository is public: GitHub offers them to private repositories only on
+   Enterprise plans), and creates a **draft** release with the notes from the CHANGELOG. About 15-20 minutes.
+4. **Check the draft** (*Releases*): the files and the notes; optionally download the zip and try it (and, once the
+   repository is public, `gh attestation verify FluxPathSim-<version>-win64.zip -R <owner>/FluxPathSim`). Press
+   **Publish release**.
+5. **PyPI.** Publishing starts a second run of the same workflow (*Actions > release*, event "release") that uploads
+   the release's wheel and source archive to PyPI. A few minutes later
+   `pip install "fluxpathsim[gui]==<version>"` works everywhere. (The first upload creates the PyPI project from the
+   pending publisher.)
+
+While the repository is private, its releases are visible only to people with access to it; the PyPI package is
+public as soon as it is uploaded.
 
 If a step fails, nothing is published: fix it, delete the tag (GitHub Desktop or *Releases > Tags*), and tag again.
 *Actions > release > Run workflow* builds and attests the files without a release, as a rehearsal.

@@ -99,7 +99,8 @@ you can check where they came from:
   the source archive) is built by the `release` workflow in `.github/workflows` from a version tag of this
   repository, not on anyone's personal computer.
 - **Signed build provenance.** Each file has an attestation, signed through GitHub and the public Sigstore log, that
-  names the repository, the commit and the workflow that built it. Check a download with the
+  names the repository, the commit and the workflow that built it (for releases made while the repository is
+  public). Check a download with the
   [GitHub CLI](https://cli.github.com):
 
   ```
