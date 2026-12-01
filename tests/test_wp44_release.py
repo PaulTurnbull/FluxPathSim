@@ -5,7 +5,8 @@ an approval; release notes from the CHANGELOG; the README explains how to verify
 from pathlib import Path
 
 import pytest
-import yaml
+
+yaml = pytest.importorskip("yaml", reason="PyYAML (in the dev extra) reads the workflow file")
 
 from tools import release_notes as RN
 
