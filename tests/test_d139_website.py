@@ -106,6 +106,22 @@ def test_manual_copies_are_current():
     assert website_docs.stale() == [], "run: python -m tools.website_docs"
 
 
+def test_sketch_check_ignores_png_metadata(tmp_path):
+    """A content-credentials (caBX) chunk added to one copy does not make it out of date; a pixel change does."""
+    import struct
+    import zlib
+    src = (website_docs.DOCS / website_docs.IMAGES[0]).read_bytes()
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    tagged = src[:33] + chunk(b"caBX", b"c2pa manifest") + src[33:]
+    copy = tmp_path / "S4.png"
+    copy.write_bytes(tagged)
+    assert tagged != src and website_docs._same(copy, src)
+    i = src.index(b"IDAT") + 10
+    copy.write_bytes(src[:i] + bytes([src[i] ^ 1]) + src[i + 1:])
+    assert not website_docs._same(copy, src)
+
+
 def test_manual_copy_links():
     guide = (DOCS / "guide" / "index.md").read_text(encoding="utf-8")
     assert "](../theory/index.md)" in guide and "](THEORY_MANUAL.md)" not in guide

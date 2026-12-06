@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -73,8 +74,32 @@ def expected() -> dict[Path, bytes]:
     return out
 
 
+def _png_image(data: bytes) -> bytes:
+    """The picture itself: the PNG's critical chunks (IHDR, PLTE, IDAT, IEND) without the metadata chunks.
+
+    Files written to Paul's PC by Claude's file transfer gain a C2PA "content credentials" chunk (caBX) that is
+    different in every copy, so two copies of the same sketch are not byte-identical; the picture still is.
+    """
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return data
+    out, i = [], 8
+    while i + 8 <= len(data):
+        n, kind = struct.unpack(">I4s", data[i:i + 8])
+        if kind[:1].isupper():                                 # critical chunk (ancillary chunks start lower-case)
+            out.append(data[i:i + 12 + n])
+        i += 12 + n
+    return b"".join(out)
+
+
+def _same(path: Path, data: bytes) -> bool:
+    if not path.is_file():
+        return False
+    have = path.read_bytes()
+    return have == data or (path.suffix == ".png" and _png_image(have) == _png_image(data))
+
+
 def stale() -> list[Path]:
-    return [p for p, data in expected().items() if not p.is_file() or p.read_bytes() != data]
+    return [p for p, data in expected().items() if not _same(p, data)]
 
 
 def main(argv=None) -> int:
