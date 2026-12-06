@@ -51,7 +51,7 @@ def test_sample_diff_femm_tooling_with_tests_and_a_new_module(imap):
                      "docs/USER_GUIDE.md", "tests/test_does_not_exist.py"], imap)
     assert imp.tests == ALWAYS + ["tests/test_wp07_femm.py", "tests/test_wp25_benchmarks.py",
                                   "tests/test_wp33_hairpin.py", "tests/test_wp27_packaging.py",
-                                  "tests/test_wp09_network.py"]
+                                  "tests/test_d139_website.py", "tests/test_wp09_network.py"]
     assert imp.unmapped == ["fluxpathsim/new_module.py"] and imp.shared_core == []
 
 

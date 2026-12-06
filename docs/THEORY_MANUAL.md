@@ -1,8 +1,9 @@
 # FluxPathSim theory manual
 
 How FluxPathSim turns about 30 inputs into torque, power and efficiency, what has been checked, how accurate it is and
-where its limits are. Version 1.1 (code 1.1.0, Nov 2026): v1 as validated at CP11 (Nov 16, 2026), plus bar (hairpin) windings, double-V and
-surface-magnet rotors and their FEMM checks (CP-D to CP-F).
+where its limits are. Version 1.1 (code 1.1.1, Nov 2026): v1 as validated at CP11 (Nov 16, 2026), plus bar (hairpin) windings, double-V and
+surface-magnet rotors and their FEMM checks (CP-D to CP-F); 1.1.1 adds the fast efficiency-map solver of §7 (D135).
+The physics and the accuracy statement are unchanged from 1.1.0.
 
 Using the program: [USER_GUIDE.md](USER_GUIDE.md). The design decisions (D-numbers below) are in
 [`DECISIONS.md`](../DECISIONS.md) at the top of the source folder; references to "the specification" are to the
@@ -488,8 +489,18 @@ Vmax and the loss model.
 - **Fixed mode:** the given (I, γ) at each speed, flagged where the current or voltage limit is exceeded.
 - **Typical point (D78):** the MTPA torque at Imax/3, run at 1/3 of the maximum speed at minimum current, a
   part-load traction point.
-- **Efficiency map:** a torque request at minimum current on a 30 × 30 grid of shaft torque and speed inside the
-  envelope.
+- **Efficiency map (D135):** a torque request at minimum current at every cell of a grid that follows the envelope:
+  n + 1 speeds from standstill to the maximum speed and, at each speed, n + 1 shaft-torque levels from zero to that
+  speed's envelope torque, so the map fills the whole region under the torque-speed curve (20 × 20 coarse, the
+  default, or 50 × 50 fine). The cells of one speed are solved together rather than one search at a time: where the
+  voltage allows, the control-law (MTPA or id = 0) table gives the current for each torque directly; where the
+  voltage limit binds, the cells lie on the voltage-limit boundary in the (id, iq) plane, sampled once per speed:
+  each torque is located where the boundary's shaft torque crosses it (smallest current first) and polished by
+  Newton iteration on shaft torque and voltage, or along the current-limit arc, for all cells at once. Losses and the
+  shaft torque (EM torque less the iron and mechanical drag) are evaluated on whole arrays. Any cell this cannot
+  resolve falls back to the exact per-cell search above. Against that exact search on the five public reference
+  designs every coarse cell agrees within 0.033 points of efficiency and 0.023 % of loss;
+  `efficiency_map(..., method="exact")` keeps the v1 algorithm for comparison.
 
 Checked on an analytic linear machine with all three regions: MTPA angle, corner torque and base speed to about
 1e-6, MTPV onset to 0.02 %, the envelope to 6e-9 over 61 speeds; torque requests against brute-force searches.
@@ -524,7 +535,8 @@ poles × L × magnet density. Shaft, housing and bearings are outside the model.
 
 ### 9.1 Verification: is the code right?
 
-About 870 automated tests run at the start and end of every development session; only green states are kept.
+About 1,300 automated tests (870 at v1) run at the start and end of every development session and on GitHub for
+every change; only green states are kept.
 Highlights (each with its evidence report in `docs/`):
 
 | Check | Result |
@@ -671,11 +683,14 @@ Laptop, single core, reference designs:
 | One nonlinear MEC solve | < 20 ms | 3-8 ms cold, about 3 ms inside a flux map |
 | Flux maps, 21 × 21 × 5 | < 15 s | 6-8 s (15 × 15 × 3: about 2 s) |
 | Envelope, 50 speeds, from cached maps | < 2 s | about 1 s, losses included |
-| Efficiency map, 30 × 30 | < 30 s | 16-23 s |
-| Full run, no efficiency map | | 7-9 s first time, about 2 s with cached maps |
+| Efficiency and loss maps, 20 × 20 (coarse, default) | < 1 s (D135) | 0.13-0.78 s (v1 solver, 30 × 30: 16-23 s) |
+| Efficiency and loss maps, 50 × 50 (fine) | < 4 s (D135) | 0.3-1.9 s |
+| Full run, efficiency maps included | | 7-10 s first time, about 2-3 s with cached maps |
 
 The spec's "under one second per operating point" holds once the flux maps exist (about 20 ms per point); the maps
-themselves are the one-off cost per design.
+themselves are the one-off cost per design. Start-up (Windows executable, the author's PC): a splash with a status
+line within about 1.5 s of launch, the window in about 3 s on a warm start and up to about 12 s on the first start
+after an update, while Windows checks the new files.
 
 ## 11. Software structure and extension
 

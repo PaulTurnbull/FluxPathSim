@@ -1,0 +1,3 @@
+# The repository's Sponsor button (D139). "github: [PaulTurnbull]" is added once GitHub approves the Sponsors
+# profile (launch stage 7), so the button never points at a profile that is not live yet.
+custom: ["https://fluxpathsim.com/support/"]

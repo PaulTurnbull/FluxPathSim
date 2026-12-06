@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "fluxpathsim"
 version = "1.1.1"
 description = "Permanent-magnet motor design aid: nonlinear magnetic equivalent circuit (MEC) for torque, power and efficiency prediction"
-readme = "README.md"
+readme = { file = "packaging/PYPI_README.md", content-type = "text/markdown" }   # PyPI page: no images, no links into the repository
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
 authors = [{ name = "Paul Turnbull" }]
@@ -19,6 +19,11 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://fluxpathsim.com"
+Documentation = "https://fluxpathsim.com/guide/"
+Source = "https://github.com/PaulTurnbull/FluxPathSim"
+Issues = "https://github.com/PaulTurnbull/FluxPathSim/issues"
+Changelog = "https://github.com/PaulTurnbull/FluxPathSim/blob/main/CHANGELOG.md"
+Funding = "https://fluxpathsim.com/support/"
 
 [project.gui-scripts]
 fluxpathsim = "fluxpathsim_gui.launcher:main"

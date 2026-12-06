@@ -69,7 +69,7 @@ This guide assumes no background in electromagnetics or motor design. The acrony
 | PDF, PNG, SVG | File formats: **Portable Document Format** (reports), **Portable Network Graphics** (images), **Scalable Vector Graphics** (images that stay sharp at any size). |
 | API | **Application programming interface:** the set of Python functions (`fluxpathsim.api`) that scripts use to drive the program. |
 | %APPDATA% | The Windows folder for each user's program settings (usually `AppData\Roaming` inside your user folder). |
-| $INSUNITS | The setting inside a DXF file that states its drawing units. |
+| `$INSUNITS` | The setting inside a DXF file that states its drawing units. |
 | SI | **International System of Units** (metre, kilogram, second, ampere, tesla, ...). |
 
 **Names and labels**
@@ -127,8 +127,9 @@ Python 3.11 or later).
 
 **The executable (no Python needed).** Unzip `FluxPathSim-<version>-win64.zip` anywhere and double-click
 `FluxPathSim\FluxPathSim.exe`. If Windows says "Windows protected your PC", click **More info > Run anyway** (the program
-is not code-signed; the README's *Installing and verifying* shows how to check that a download is the published
-build). A start-up window with a status line appears at once; the first start can take 10-20 s while Windows
+is not code-signed; every release lists SHA-256 checksums, releases made since the repository became public also
+carry signed build-provenance attestations, and the README's *Installing and verifying* shows how to check that a
+download is the published build). A start-up window with a status line appears at once; the first start can take 10-20 s while Windows
 checks the new files, later starts are quicker. `--startup-timing` writes the time of each start-up stage to
 `startup_timing.txt` in the settings folder (useful when reporting a slow start). `FluxPathSim-console.exe` is the same program with a console
 window that keeps error messages visible; `FluxPathSim-console.exe --self-test` checks the installation in about
@@ -271,8 +272,11 @@ and slot opening; liner and stack length last. The tables below keep the groupin
 **Round wire:** parallel-sided teeth, the slot opening down to the tip height, 30 deg wedges, a trapezoidal winding
 area and a flat bottom. **Bar / hairpin:** the same opening, tip and 30 deg wedge, then a parallel-sided slot of
 width bs to a flat bottom, so the teeth taper outwards; the tooth width input is not used (the derived values give
-the narrowest tooth width, at the top of the slot, and the width at the slot bottom). The sketch
-`docs/S5_bar_slot_parameters.png` shows the bar-slot inputs. Round-bottom slots are not modelled.
+the narrowest tooth width, at the top of the slot, and the width at the slot bottom). The sketch below
+(`S5_bar_slot_parameters.png`) shows the bar-slot inputs. Round-bottom slots are not modelled.
+
+![Bar-slot parameter definitions](S5_bar_slot_parameters.png)
+
 The *Slot and conductor* choice is also the first row of the Winding tab, so you can switch between round
 wire and bars from either tab. Going back to round wire restores the Nph you had before switching to bars.
 
@@ -305,7 +309,7 @@ channel is thinner than 3 x the lamination thickness of the chosen steel (1.08 m
 section that thin becomes unreliable, so plan on laser or wire cutting or a thicker section.
 
 **Double V.** Topology *Double V* puts two V layers in each pole, each defined
-exactly like the single V above (sketch `docs/S6_double_v_parameters.png`). The outer layer (nearer the gap) uses
+exactly like the single V above (sketch `S6_double_v_parameters.png`, after this paragraph). The outer layer (nearer the gap) uses
 the single V's inputs lm1, wm1, alpha1, dm1, tc1; the inner layer has its own lm2, wm2, alpha2, dm2, tc2. dm2 is
 the depth of the *inner* layer's outer top corner below the surface, so each layer's end pockets rise to their own
 bridges. The bridge thickness tb and the magnet fill are shared; tb2 and kmf2 (empty = the same as the outer layer)
@@ -314,6 +318,8 @@ and the iron channel between the layers must be at least 0.3 mm everywhere (the 
 point). Switching from a V keeps your V as the outer layer and starts the inner layer as a guess to adjust.  A
 double-V design runs like any other (template *Traction motor, hairpin, double V (Ref-W)*); against FEMM it met
 all the accuracy bands at CP-E (D124).
+
+![Double-V rotor parameter definitions](S6_double_v_parameters.png)
 
 **Surface magnets (SPM).** Topology *Surface magnets (SPM)* puts one arc magnet per pole on the surface of the rotor
 lamination, under an optional non-magnetic retaining sleeve (template *Small SPM servo (Ref-S)*). Its inputs replace
@@ -720,8 +726,9 @@ Scripting needs the source installation (Python); the executable does not includ
 
 ## 12. Accuracy in brief
 
-Against 2-D nonlinear FEA (FEMM) on the 2004 Prius and the Ref-I motor, plus MTPA points on a third motor, with
-identical inputs and no tuning factors (v1 alpha statement, CP11):
+Against 2-D nonlinear FEA (FEMM) with identical inputs and no tuning factors (alpha statement, CP11): set on the
+2004 Prius and the Ref-I motor, and confirmed in v1.1 on three more (a hairpin V rotor, the Ref-W double V and the
+Ref-S surface-magnet servo):
 
 | Quantity | Error band |
 |---|---|
@@ -733,7 +740,7 @@ identical inputs and no tuning factors (v1 alpha statement, CP11):
 | Base speed | within 6 % |
 | Efficiency at the rated point | within 1.5 points |
 
-Two motors is a small validation set, so treat these as indicative. The model compares like with like (2-D, no end
+Five motors is a small validation set, so treat these as indicative. The model compares like with like (2-D, no end
 effects other than end-winding leakage), so differences between the program and a test bench include 3-D effects
 and input uncertainty (magnet grade, steel data) as well. The theory manual (section 9) gives the details and the
 known limits; the most important are:

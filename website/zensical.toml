@@ -1,0 +1,82 @@
+# fluxpathsim.com (D139). Build: `zensical serve` (preview at http://localhost:8000) or `zensical build --clean`
+# from this folder; GitHub builds it with .github/workflows/website.yml. The Docs pages are generated from
+# docs/USER_GUIDE.md and docs/THEORY_MANUAL.md by `python -m tools.website_docs`: edit those, not guide/ or theory/.
+
+[project]
+site_name = "FluxPathSim"
+site_url = "https://fluxpathsim.com/"
+site_description = "See how an electric motor will perform before you build it: torque, power and efficiency of permanent-magnet motors in seconds. Free and open source."
+site_author = "Paul F. Turnbull"
+repo_url = "https://github.com/PaulTurnbull/FluxPathSim"
+repo_name = "PaulTurnbull/FluxPathSim"
+docs_dir = "docs"
+site_dir = "site"
+copyright = """Copyright &copy; 2026 Paul F. Turnbull &middot; Apache License 2.0 &middot; \
+<a href="/about/">About</a> &middot; <a href="/news/">News</a> &middot; <a href="/limitations/">Limitations</a> &middot; \
+<a href="/support/">Support FluxPathSim</a> &middot; <a href="/privacy/">Privacy</a><br>\
+Not affiliated with Toyota or the maker of any motor used as a benchmark."""
+nav = [
+  { "Home" = [
+    "index.md",
+    { "About" = "about.md" },
+    { "News" = "news.md" },
+  ] },
+  { "Features" = [
+    "features.md",
+    { "Gallery" = "gallery.md" },
+    { "Limitations" = "limitations.md" },
+  ] },
+  { "Accuracy" = "accuracy.md" },
+  { "Download" = "download.md" },
+  { "Docs" = [
+    { "User guide" = "guide/index.md" },
+    { "Theory manual" = "theory/index.md" },
+  ] },
+  { "Support" = [
+    "support.md",
+    { "Privacy" = "privacy.md" },
+  ] },
+]
+
+[project.theme]
+logo = "img/logo.png"
+favicon = "img/logo.png"
+features = [
+  "navigation.tabs",
+  "navigation.indexes",
+  "navigation.sections",
+  "navigation.footer",
+  "navigation.top",
+  "toc.follow",
+  "search.highlight",
+  "content.code.copy",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "indigo"
+accent = "deep orange"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "indigo"
+accent = "deep orange"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[project.extra]
+generator = false
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/PaulTurnbull/FluxPathSim"
+name = "Source code on GitHub"
+
+[[project.extra.social]]
+icon = "fontawesome/solid/paper-plane"
+link = "mailto:hello@fluxpathsim.com"
+name = "hello@fluxpathsim.com"

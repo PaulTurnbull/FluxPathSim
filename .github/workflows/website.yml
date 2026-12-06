@@ -1,0 +1,52 @@
+# Builds fluxpathsim.com from website/ with Zensical and publishes it to GitHub Pages (D139).
+# Runs when the site, the two manuals it copies, or this file change on main; or by hand (Actions > Publish website
+# > Run workflow). Skipped while the repository is private, so pushes before launch show no failed runs.
+# One-time set-up (launch day): Settings > Pages > Build and deployment > Source: GitHub Actions.
+name: Publish website
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - "docs/USER_GUIDE.md"
+      - "docs/THEORY_MANUAL.md"
+      - "docs/S*_parameters.png"
+      - "tools/website_docs.py"
+      - ".github/workflows/website.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/configure-pages@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Manuals on the site match docs/
+        run: python -m tools.website_docs --check
+      - name: Install Zensical
+        run: pip install zensical          # pinned at launch stage 4 to the version Paul previewed
+      - name: Build
+        working-directory: website
+        run: zensical build --clean
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: website/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

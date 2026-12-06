@@ -16,3 +16,5 @@ Claude outputs/
 *.ipm.cache
 .idea/
 .vscode/
+website/site/
+.venv-site/

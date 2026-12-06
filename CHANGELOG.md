@@ -2,6 +2,15 @@
 
 Version numbers follow `MAJOR.MINOR.PATCH`. D-numbers refer to `DECISIONS.md`.
 
+## Unreleased (1.1.2)
+
+- **PyPI page** (D138): a short description of its own (`packaging/PYPI_README.md`), with no pictures or links into
+  the repository, and project links to the website, documentation, source, issues, changelog and support page.
+- **Documentation** (D138): theory manual brought to 1.1.1 (efficiency-map solver, speed table, start-up times);
+  signing and verification status in the user guide and README; the manuals are also published on fluxpathsim.com.
+- **Website** (D139): fluxpathsim.com, built from `website/` in this repository (Zensical, GitHub Pages); the user
+  guide shows the bar-slot and double-V parameter sketches.
+
 ## 1.1.1 — 2026-12 (reviewer fixes)
 
 Fixes from the feedback of the 1.1.0 reviewers.
